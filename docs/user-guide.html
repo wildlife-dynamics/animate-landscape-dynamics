@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>User Guide · Sample animation test</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="index.html">Sample animation test</a>
+      <nav>
+        <a href="index.html">Overview</a>
+        <a href="user-guide.html" class="active">User Guide</a>
+        <a href="technical-guide.html">Technical Guide</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <h1>User Guide</h1>
+    <p class="lede">How to load Sample animation test, connect its data sources and fill in its settings.</p>
+
+    <h2>1. Load the workflow</h2>
+    <p>In the workflow runner, add a new template using this repository's URL, then select <strong>Sample animation test</strong> from the templates list.</p>
+
+    <h2>2. Data sources</h2>
+    <ul><li>Access to a <strong>EarthRanger</strong> data source, set up as a connection</li><li>Access to a <strong>Google Earth Engine</strong> data source, set up as a connection</li></ul>
+
+    <h2>3. Settings</h2>
+    <p>The run form asks for these. Fields with a default can be left as they are.</p>
+    <h3>Time Range</h3>
+    <table>
+      <thead><tr><th>Field</th><th>Description</th><th>Default</th></tr></thead>
+      <tbody><tr><td>Since <em>(required)</em></td><td>The start time</td><td>—</td></tr><tr><td>Until <em>(required)</em></td><td>The end time</td><td>—</td></tr><tr><td>Timezone</td><td></td><td>—</td></tr></tbody>
+    </table>
+    <h3>Google Earth Engine</h3>
+    <table>
+      <thead><tr><th>Field</th><th>Description</th><th>Default</th></tr></thead>
+      <tbody><tr><td>Data source <em>(required)</em></td><td>Select one of your configured data sources.</td><td>—</td></tr></tbody>
+    </table>
+    <h3>Workflow Details</h3>
+    <table>
+      <thead><tr><th>Field</th><th>Description</th><th>Default</th></tr></thead>
+      <tbody><tr><td>Workflow Name <em>(required)</em></td><td></td><td>—</td></tr></tbody>
+    </table>
+    <h3>Data Source</h3>
+    <table>
+      <thead><tr><th>Field</th><th>Description</th><th>Default</th></tr></thead>
+      <tbody><tr><td>Data source <em>(required)</em></td><td>Select one of your configured data sources.</td><td>—</td></tr></tbody>
+    </table>
+    <h3>Region of Interest</h3>
+    <table>
+      <thead><tr><th>Field</th><th>Description</th><th>Default</th></tr></thead>
+      <tbody><tr><td>Spatial Features Group Name <em>(required)</em></td><td>The name of the group to fetch</td><td>—</td></tr></tbody>
+    </table>
+    <h3>EE Raster Series</h3>
+    <table>
+      <thead><tr><th>Field</th><th>Description</th><th>Default</th></tr></thead>
+      <tbody><tr><td>Dataset</td><td>What the images show: a preset, or any Earth Engine collection and band (Custom).</td><td><code>Vegetation (NDVI, MODIS 16-day)</code></td></tr><tr><td>Colour range (low, high)</td><td>Values at the palette&#x27;s two ends, the same for every period: set it to compare maps on one scale. Leave an end empty to take it from the dataset (a Custom dataset&#x27;s own colour range if it has one; for forest loss, the first to the last year shown; for burn severity, -0.25 to 0.66, the USGS classes) or else from the data (2nd to 98th percentile across all periods). Set here, it overrides a Custom dataset&#x27;s own range. Not used for a dataset of classes (land cover), which is always drawn in its classes&#x27; colours.</td><td>—</td></tr></tbody>
+    </table>
+    <h3>Create Terrain Layer</h3>
+    <table>
+      <thead><tr><th>Field</th><th>Description</th><th>Default</th></tr></thead>
+      <tbody><tr><td>Place names</td><td>Show place names and boundaries over the basemap, draped on the terrain (Esri World Boundaries and Places).</td><td><code>false</code></td></tr></tbody>
+    </table>
+
+    <h2>4. Run it and find the results</h2>
+    <p>The workflow writes its files to the results folder the runner gives it (<code>ECOSCOPE_WORKFLOWS_RESULTS</code>), and shows its dashboard when it finishes.</p>
+  </main>
+
+  <footer class="site-footer">
+    <p>Sample animation test &middot; Wildlife Dynamics</p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Technical Guide · Sample animation test</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="index.html">Sample animation test</a>
+      <nav>
+        <a href="index.html">Overview</a>
+        <a href="user-guide.html">User Guide</a>
+        <a href="technical-guide.html" class="active">Technical Guide</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <h1>Technical Guide</h1>
+    <p class="lede">The steps Sample animation test runs, the packages they come from, and how to recompile and test it.</p>
+
+    <h2>Steps</h2>
+    <p>In the order they run. Each step is a task from one of the packages below.</p>
+    <table>
+      <thead><tr><th>#</th><th>Step</th><th>Task</th><th>Group</th><th>What it does</th></tr></thead>
+      <tbody><tr><td>1</td><td><strong>Time Range</strong></td><td><code>set_time_range</code></td><td></td><td>Choose the period of time to analyze.</td></tr><tr><td>2</td><td><strong>Google Earth Engine</strong></td><td><code>set_gee_connection</code></td><td></td><td></td></tr><tr><td>3</td><td><strong>Workflow Details</strong></td><td><code>set_workflow_details</code></td><td></td><td>Add information that will help to differentiate this workflow from another.</td></tr><tr><td>4</td><td><strong>Data Source</strong></td><td><code>set_er_connection</code></td><td></td><td></td></tr><tr><td>5</td><td><strong>Set Groupers</strong></td><td><code>set_groupers</code></td><td></td><td></td></tr><tr><td>6</td><td><strong>Region of Interest</strong></td><td><code>get_spatial_features_group</code></td><td></td><td></td></tr><tr><td>7</td><td><strong>Create Elevation Decoder</strong></td><td><code>create_elevation_decoder</code></td><td></td><td>Build an RGB-&gt;elevation decoder with vertical exaggeration baked in.</td></tr><tr><td>8</td><td><strong>Maybe Skip File</strong></td><td><code>maybe_skip_file</code></td><td></td><td>Return the output filename, or a skip sentinel when video export is disabled.</td></tr><tr><td>9</td><td><strong>NDVI Range</strong></td><td><code>calculate_ndvi_range</code></td><td></td><td>Calculate NDVI values over an ROI using Earth Engine Image Collections.</td></tr><tr><td>10</td><td><strong>EE Raster Series</strong></td><td><code>create_ee_raster_series</code></td><td></td><td>Earth Engine imagery for each period (NDVI, EVI, burn ratio or burn severity every 16 days, monthly rainfall or soil temperature, yearly woody cover or forest loss, or any collection and band), as a raster series for draw_animated_map&#x27;s tile_layers.</td></tr><tr><td>11</td><td><strong>Create Geojson Layer</strong></td><td><code>create_geojson_layer</code></td><td></td><td>Creates a GeoJSON layer definition based on the provided configuration.</td></tr><tr><td>12</td><td><strong>Create Terrain Layer</strong></td><td><code>create_terrain_layer</code></td><td></td><td>Creates a terrain layer definition from elevation tiles (+ optional texture, draped place names).</td></tr><tr><td>13</td><td><strong>Compute Fitted View State</strong></td><td><code>compute_fitted_view_state</code></td><td></td><td>Compute a `ViewState` fitted to `geo_layers`, corrected for rendering inside a smaller-than-full-window map widget (see `_ASSUMED_VIEWPORT_WIDTH_PX`).</td></tr><tr><td>14</td><td><strong>Draw Animated Map</strong></td><td><code>draw_animated_map</code></td><td></td><td>Like draw_map, but animates layers over time from one shared clock.</td></tr><tr><td>15</td><td><strong>Fit Map To Data</strong></td><td><code>fit_map_to_data</code></td><td></td><td>Make a draw_map map zoom to fit its data at whatever size it is shown.</td></tr><tr><td>16</td><td><strong>Persist Animated NDVI</strong></td><td><code>persist_text</code></td><td></td><td>Persist text to a file or cloud storage object.</td></tr><tr><td>17</td><td><strong>Animated Widget Single View</strong></td><td><code>create_map_widget_single_view</code></td><td></td><td>Create a map widget with a single view.</td></tr><tr><td>18</td><td><strong>Merge NDVI Map</strong></td><td><code>merge_widget_views</code></td><td></td><td>Merge widgets with the same `title` and `widget_type`.</td></tr><tr><td>19</td><td><strong>Gather Dashboard</strong></td><td><code>gather_dashboard</code></td><td></td><td></td></tr></tbody>
+    </table>
+
+    <h2>Task packages</h2>
+    <table>
+      <thead><tr><th>Package</th><th>Version</th><th>Channel</th></tr></thead>
+      <tbody><tr><td><code>ecoscope-platform</code></td><td>==2.42.0</td><td>https://repo.prefix.dev/ecoscope-workflows/</td></tr><tr><td><code>ecoscope-workflows-ext-custom</code></td><td>==0.2.2</td><td>https://repo.prefix.dev/ecoscope-workflows-custom/</td></tr><tr><td><code>pydeck</code></td><td>==0.9.2</td><td>conda-forge</td></tr></tbody>
+    </table>
+
+    <h2>Recompiling</h2>
+    <p><code>spec.yaml</code> is the source; <code>ecoscope-workflows-sample-animation-test-workflow/</code> is generated from it by wt-compiler.</p>
+    <pre><code>./dev/recompile.sh --update   # keeps the lock file and bumps VERSION.yaml
+./dev/recompile.sh --install  # a new lock file, and the packages installed</code></pre>
+
+    <h2>Testing</h2>
+    <p>Each case in <code>test-cases.yaml</code> runs the workflow with its settings:</p>
+    <pre><code>pixi run --manifest-path pixi.toml -e default bash dev/pytest-cli.sh sample_animation_test --all</code></pre>
+  </main>
+
+  <footer class="site-footer">
+    <p>Sample animation test &middot; Wildlife Dynamics</p>
+  </footer>
+</body>
+</html>

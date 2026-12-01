@@ -1,0 +1,28 @@
+designer-run:
+  name: Sample animation test
+  description: The values used with ▶ Run in the designer.
+  params:
+    time_range:
+      since: '2024-01-01T16:01:52'
+      until: '2026-11-24T16:02:04'
+      timezone:
+        label: Africa/Nairobi (UTC+03:00)
+        tzCode: Africa/Nairobi
+        name: (UTC+03:00) Nairobi
+        utc: +03:00
+    gee_connection:
+      data_source:
+        name: Wildlife Dynamics Google Earth Engine
+    workflow_details:
+      name: ko
+    er_connection:
+      data_source:
+        name: Wildlife Dynamics
+    spatial_features_group:
+      spatial_features_group_name: GVL
+    ee_raster_series:
+      value_range:
+      - null
+      - null
+    terrain_layer:
+      labels: true

@@ -1,0 +1,248 @@
+id: sample_animation_test
+metadata:
+  name: Sample animation test
+  description: Sample animation test
+  maintainers:
+  - name: Tevin Temu
+    email: tevin@wildlifedynamics.com
+    role: owner
+  outputs:
+  - name: Sample animation test Dashboard
+    type: dashboard
+    description: The workflow's results as a dashboard.
+  - name: Map
+    type: map
+    description: An interactive map.
+  license: BSD-3-Clause
+  repository: https://github.com/wildlife-dynamics/animate-landscape-dynamics
+  documentation: https://wildlife-dynamics.github.io/animate-landscape-dynamics/
+  readme: README.md
+requirements:
+- name: ecoscope-platform
+  version: ==2.42.0
+  channel: https://repo.prefix.dev/ecoscope-workflows/
+- name: ecoscope-workflows-ext-custom
+  version: ==0.2.2
+  channel: https://repo.prefix.dev/ecoscope-workflows-custom/
+- name: pydeck
+  version: ==0.9.2
+  channel: conda-forge
+rjsf-overrides:
+  uiSchema:
+    ui:order:
+    - er_connection
+    - workflow_details
+    - gee_connection
+    - time_range
+    - spatial_features_group
+    - ee_raster_series
+    - terrain_layer
+  properties:
+    spatial_features_group.properties.spatial_features_group_name.ecoscope:transform:
+    - transformer: EarthRangerEnumResolver
+      transformer_kws:
+        type: spatial_feature_group
+        depends_on: properties.er_connection.properties.data_source.properties.name
+task-instance-defaults:
+  skipif:
+    conditions:
+    - any_is_empty_df
+    - any_dependency_skipped
+workflow:
+- name: Time Range
+  id: time_range
+  task: set_time_range
+  partial:
+    time_format: '%d %b %Y %H:%M:%S'
+- name: Google Earth Engine
+  id: gee_connection
+  task: set_gee_connection
+- name: Workflow Details
+  id: workflow_details
+  task: set_workflow_details
+  partial:
+    description: ''
+- name: Data Source
+  id: er_connection
+  task: set_er_connection
+- name: Set Groupers
+  id: groupers
+  task: set_groupers
+  partial:
+    groupers: null
+- name: Region of Interest
+  id: spatial_features_group
+  task: get_spatial_features_group
+  partial:
+    client: ${{ workflow.er_connection.return }}
+- name: Create Elevation Decoder
+  id: elevation_decoder
+  task: create_elevation_decoder
+  partial:
+    exaggeration: 1.0
+    r_scaler: 256.0
+    g_scaler: 1.0
+    b_scaler: 0.00390625
+    offset: -32768.0
+- name: Maybe Skip File
+  id: skip_file
+  task: maybe_skip_file
+  partial:
+    filename: animated.html
+    enabled: false
+- name: NDVI Range
+  id: ndvi_range
+  task: calculate_ndvi_range
+  partial:
+    client: ${{ workflow.gee_connection.return }}
+    time_range: ${{ workflow.time_range.return }}
+    roi: ${{ workflow.spatial_features_group.return }}
+    image_size: 1000000000
+    baseline_time_range: null
+    ndvi_method: MODIS MYD13A1 16-Day Composite
+    grouping_unit: month
+    mask_water: false
+- name: EE Raster Series
+  id: ee_raster_series
+  task: create_ee_raster_series
+  partial:
+    client: ${{ workflow.gee_connection.return }}
+    roi: ${{ workflow.spatial_features_group.return }}
+    time_range: ${{ workflow.time_range.return }}
+    opacity: 0.65
+    mask_water: true
+    cross_fade: 0.25
+    image_size: 768
+- name: Create Geojson Layer
+  id: geojson_layer
+  task: create_geojson_layer
+  partial:
+    geodataframe: ${{ workflow.spatial_features_group.return }}
+    layer_style:
+      auto_highlight: false
+      opacity: 0.75
+      pickable: true
+      filled: false
+      stroked: true
+      extruded: false
+      wireframe: false
+      get_fill_color: '[0, 0, 0]'
+      get_line_color: '[0, 0, 0]'
+      get_line_width: 2
+      get_elevation: null
+      get_point_radius: 1
+      line_width_units: pixels
+      line_width_scale: 1
+      line_width_min_pixels: 0
+      line_width_max_pixels: null
+      line_miter_limit: 4
+      line_joint_rounded: false
+      elevation_scale: 1
+      point_radius_units: pixels
+      point_radius_scale: 1
+      point_radius_min_pixels: 0
+      point_radius_max_pixels: null
+      billboard: false
+    legend:
+      title: Legend
+      values:
+      - label: Boundaries
+        color: '#000000'
+    data_url: null
+    tooltip_columns: null
+- name: Create Terrain Layer
+  id: terrain_layer
+  task: create_terrain_layer
+  partial:
+    elevation_decoder: ${{ workflow.elevation_decoder.return }}
+    max_zoom: 18
+    imagery_look: original
+    elevation_data: https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png
+    texture: https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}
+    wireframe: false
+    min_zoom: 0
+    imagery_max_zoom: 18
+    vignette: 0.35
+    mesh_max_error: 2.0
+- name: Compute Fitted View State
+  id: fitted_view_state
+  task: compute_fitted_view_state
+  partial:
+    geo_layers: ${{ workflow.geojson_layer.return }}
+    max_zoom: 20
+- name: Draw Animated Map
+  id: animated_map
+  task: draw_animated_map
+  partial:
+    tile_layers:
+    - ${{ workflow.terrain_layer.return }}
+    - ${{ workflow.ee_raster_series.return }}
+    geo_layers: ${{ workflow.geojson_layer.return }}
+    view_state: ${{ workflow.fitted_view_state.return }}
+    timeline:
+      duration: 30
+      fps_limit: 60
+      controls:
+        visible: true
+        show_play: true
+        show_restart: true
+        show_scrubber: true
+        show_clock: true
+        show_time: true
+        time_format: date
+        show_speed: true
+        speeds:
+        - 0.5
+        - 1
+        - 2
+        - 4
+        position: bottom
+        show_camera: true
+        preview_camera: true
+        show_hint: true
+        show_map_controls: true
+      ease: 0.6
+      follow_smoothing: 0.4
+      auto_rotate_speed: 0
+    static: false
+    title: ''
+    legend_style:
+      placement: bottom-right
+      format_title: false
+    max_zoom: 20
+    fit_view: true
+- name: Fit Map To Data
+  id: map_to_data
+  task: fit_map_to_data
+  partial:
+    map_html: ${{ workflow.animated_map.return }}
+    geo_layers: ${{ workflow.geojson_layer.return }}
+- name: Persist Animated NDVI
+  id: text
+  task: persist_text
+  partial:
+    root_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
+    text: ${{ workflow.map_to_data.return }}
+- name: Animated Widget Single View
+  id: map_widget_single_view
+  task: create_map_widget_single_view
+  skipif:
+    conditions:
+    - never
+  partial:
+    data: ${{ workflow.text.return }}
+    title: NDVI Map
+- name: Merge NDVI Map
+  id: widget_views
+  task: merge_widget_views
+  partial:
+    widgets:
+    - ${{ workflow.map_widget_single_view.return }}
+- name: Gather Dashboard
+  id: dashboard
+  task: gather_dashboard
+  partial:
+    widgets: ${{ workflow.widget_views.return }}
+    groupers: ${{ workflow.groupers.return }}
+    details: ${{ workflow.workflow_details.return }}
+    time_range: ${{ workflow.time_range.return }}

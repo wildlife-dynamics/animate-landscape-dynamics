@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sample animation test</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="bar">
+      <a class="brand" href="index.html">Sample animation test</a>
+      <nav>
+        <a href="index.html" class="active">Overview</a>
+        <a href="user-guide.html">User Guide</a>
+        <a href="technical-guide.html">Technical Guide</a>
+        <a href="troubleshooting.html">Troubleshooting</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <h1>Sample animation test</h1>
+    <p class="lede">Sample animation test</p>
+
+    <div class="card-grid">
+      <a class="card" href="user-guide.html">
+        <h3>User Guide</h3>
+        <p>Loading the workflow, connecting its data sources and filling in its settings.</p>
+      </a>
+      <a class="card" href="technical-guide.html">
+        <h3>Technical Guide</h3>
+        <p>Each step of the workflow, the task packages it uses, and how to recompile and test it.</p>
+      </a>
+      <a class="card" href="troubleshooting.html">
+        <h3>Troubleshooting</h3>
+        <p>Common errors while configuring or running the workflow, and how to resolve them.</p>
+      </a>
+    </div>
+
+    <h2>What it does</h2>
+    <table>
+      <thead><tr><th>Step</th><th>What it does</th></tr></thead>
+      <tbody><tr><td><strong>Time Range</strong></td><td>Choose the period of time to analyze.</td></tr><tr><td><strong>Google Earth Engine</strong></td><td></td></tr><tr><td><strong>Workflow Details</strong></td><td>Add information that will help to differentiate this workflow from another.</td></tr><tr><td><strong>Data Source</strong></td><td></td></tr><tr><td><strong>Set Groupers</strong></td><td></td></tr><tr><td><strong>Region of Interest</strong></td><td></td></tr><tr><td><strong>Create Elevation Decoder</strong></td><td>Build an RGB-&gt;elevation decoder with vertical exaggeration baked in.</td></tr><tr><td><strong>Maybe Skip File</strong></td><td>Return the output filename, or a skip sentinel when video export is disabled.</td></tr><tr><td><strong>NDVI Range</strong></td><td>Calculate NDVI values over an ROI using Earth Engine Image Collections.</td></tr><tr><td><strong>EE Raster Series</strong></td><td>Earth Engine imagery for each period (NDVI, EVI, burn ratio or burn severity every 16 days, monthly rainfall or soil temperature, yearly woody cover or forest loss, or any collection and band), as a raster series for draw_animated_map&#x27;s tile_layers.</td></tr><tr><td><strong>Create Geojson Layer</strong></td><td>Creates a GeoJSON layer definition based on the provided configuration.</td></tr><tr><td><strong>Create Terrain Layer</strong></td><td>Creates a terrain layer definition from elevation tiles (+ optional texture, draped place names).</td></tr><tr><td><strong>Compute Fitted View State</strong></td><td>Compute a `ViewState` fitted to `geo_layers`, corrected for rendering inside a smaller-than-full-window map widget (see `_ASSUMED_VIEWPORT_WIDTH_PX`).</td></tr><tr><td><strong>Draw Animated Map</strong></td><td>Like draw_map, but animates layers over time from one shared clock.</td></tr><tr><td><strong>Fit Map To Data</strong></td><td>Make a draw_map map zoom to fit its data at whatever size it is shown.</td></tr><tr><td><strong>Persist Animated NDVI</strong></td><td>Persist text to a file or cloud storage object.</td></tr><tr><td><strong>Animated Widget Single View</strong></td><td>Create a map widget with a single view.</td></tr><tr><td><strong>Merge NDVI Map</strong></td><td>Merge widgets with the same `title` and `widget_type`.</td></tr><tr><td><strong>Gather Dashboard</strong></td><td></td></tr></tbody>
+    </table>
+
+    <h2>Requirements</h2>
+    <ul><li>Access to a <strong>EarthRanger</strong> data source, set up as a connection</li><li>Access to a <strong>Google Earth Engine</strong> data source, set up as a connection</li></ul>
+
+    <h2>Get started</h2>
+    <p>New to the workflow? Start with the <a href="user-guide.html">User Guide</a>. Running into an error? Check <a href="troubleshooting.html">Troubleshooting</a> first.</p>
+  </main>
+
+  <footer class="site-footer">
+    <p>Sample animation test &middot; Wildlife Dynamics</p>
+  </footer>
+</body>
+</html>
