@@ -21,31 +21,132 @@
 
   <main>
     <h1>Technical Guide</h1>
-    <p class="lede">The steps Animate Landscape Dynamics runs, the packages they come from, and how to recompile and test it.</p>
+    <p class="lede">What each step of <code>spec.yaml</code> does and with which settings, how each dataset's images are made, how the form is shaped, and how to recompile and test.</p>
 
-    <h2>Steps</h2>
-    <p>In the order they run. Each step is a task from one of the packages below.</p>
-    <table>
-      <thead><tr><th>#</th><th>Step</th><th>Task</th><th>Group</th><th>What it does</th></tr></thead>
-      <tbody><tr><td>1</td><td><strong>Time Range</strong></td><td><code>set_time_range</code></td><td></td><td>Choose the period of time to analyze.</td></tr><tr><td>2</td><td><strong>Google Earth Engine</strong></td><td><code>set_gee_connection</code></td><td></td><td></td></tr><tr><td>3</td><td><strong>Workflow Details</strong></td><td><code>set_workflow_details</code></td><td></td><td>Add information that will help to differentiate this workflow from another.</td></tr><tr><td>4</td><td><strong>Data Source</strong></td><td><code>set_er_connection</code></td><td></td><td></td></tr><tr><td>5</td><td><strong>Set Groupers</strong></td><td><code>set_groupers</code></td><td></td><td></td></tr><tr><td>6</td><td><strong>Region of Interest</strong></td><td><code>get_spatial_features_group</code></td><td></td><td></td></tr><tr><td>7</td><td><strong>Create Elevation Decoder</strong></td><td><code>create_elevation_decoder</code></td><td></td><td>Build an RGB-&gt;elevation decoder with vertical exaggeration baked in.</td></tr><tr><td>8</td><td><strong>Maybe Skip File</strong></td><td><code>maybe_skip_file</code></td><td></td><td>Return the output filename, or a skip sentinel when video export is disabled.</td></tr><tr><td>9</td><td><strong>NDVI Range</strong></td><td><code>calculate_ndvi_range</code></td><td></td><td>Calculate NDVI values over an ROI using Earth Engine Image Collections.</td></tr><tr><td>10</td><td><strong>EE Raster Series</strong></td><td><code>create_ee_raster_series</code></td><td></td><td>Earth Engine imagery for each period (NDVI, EVI, burn ratio or burn severity every 16 days, monthly rainfall or soil temperature, yearly woody cover or forest loss, or any collection and band), as a raster series for draw_animated_map&#x27;s tile_layers.</td></tr><tr><td>11</td><td><strong>Create Geojson Layer</strong></td><td><code>create_geojson_layer</code></td><td></td><td>Creates a GeoJSON layer definition based on the provided configuration.</td></tr><tr><td>12</td><td><strong>Create Terrain Layer</strong></td><td><code>create_terrain_layer</code></td><td></td><td>Creates a terrain layer definition from elevation tiles (+ optional texture, draped place names).</td></tr><tr><td>13</td><td><strong>Compute Fitted View State</strong></td><td><code>compute_fitted_view_state</code></td><td></td><td>Compute a `ViewState` fitted to `geo_layers`, corrected for rendering inside a smaller-than-full-window map widget (see `_ASSUMED_VIEWPORT_WIDTH_PX`).</td></tr><tr><td>14</td><td><strong>Draw Animated Map</strong></td><td><code>draw_animated_map</code></td><td></td><td>Like draw_map, but animates layers over time from one shared clock.</td></tr><tr><td>15</td><td><strong>Fit Map To Data</strong></td><td><code>fit_map_to_data</code></td><td></td><td>Make a draw_map map zoom to fit its data at whatever size it is shown.</td></tr><tr><td>16</td><td><strong>Persist Animated NDVI</strong></td><td><code>persist_text</code></td><td></td><td>Persist text to a file or cloud storage object.</td></tr><tr><td>17</td><td><strong>Animated Widget Single View</strong></td><td><code>create_map_widget_single_view</code></td><td></td><td>Create a map widget with a single view.</td></tr><tr><td>18</td><td><strong>Merge NDVI Map</strong></td><td><code>merge_widget_views</code></td><td></td><td>Merge widgets with the same `title` and `widget_type`.</td></tr><tr><td>19</td><td><strong>Gather Dashboard</strong></td><td><code>gather_dashboard</code></td><td></td><td></td></tr></tbody>
-    </table>
+    <h2>Pipeline</h2>
+    <pre><code>EarthRanger spatial feature group (region) ──┬→ boundary layer ───────────────────────────────┐
+                                             ├→ view angle (pitch, bearing) ─────────────────┤
+Google Earth Engine ─→ raster series (one image per period, clipped to the region) ─────────┤
+elevation decoder → terrain + basemap ──────────────────────────────────────────────────────┤
+playback controls → timeline; camera ───────────────────────────────────────────────────────┴→ draw animated map
+  → animated_map.html → map widget ┐
+                  └→ video toggle → MP4 (when on) → files ─→ dashboard</code></pre>
+    <p>The task defaults skip a step when its input is an empty table or a step it depends on was skipped (<code>any_is_empty_df</code>, <code>any_dependency_skipped</code>). With <em>Export video</em> off, the toggle returns a skip, so the video step is skipped; the map widget and the video's Files entry are set to <code>never</code> skip, so the dashboard still gets its map and an empty Files entry.</p>
 
-    <h2>Task packages</h2>
+    <h2>Requirements</h2>
     <table>
       <thead><tr><th>Package</th><th>Version</th><th>Channel</th></tr></thead>
-      <tbody><tr><td><code>ecoscope-platform</code></td><td>==2.42.0</td><td>https://repo.prefix.dev/ecoscope-workflows/</td></tr><tr><td><code>ecoscope-workflows-ext-custom</code></td><td>==0.2.2</td><td>https://repo.prefix.dev/ecoscope-workflows-custom/</td></tr><tr><td><code>pydeck</code></td><td>==0.9.2</td><td>conda-forge</td></tr></tbody>
+      <tbody>
+        <tr><td><code>ecoscope-platform</code></td><td><code>&gt;=2.42.0,&lt;3.0.0</code></td><td>ecoscope-workflows</td></tr>
+        <tr><td><code>ecoscope-workflows-ext-custom</code></td><td><code>0.2.5.*</code></td><td>ecoscope-workflows-custom</td></tr>
+        <tr><td><code>pydeck</code></td><td><code>0.9.2</code></td><td>conda-forge</td></tr>
+      </tbody>
+    </table>
+    <p>ext-custom 0.2.5 is the first release whose <code>create_ee_raster_series</code> compiles (0.2.3 and 0.2.4 wrote the colour range in a schema the compiler rejects), leaves out periods whose image has no pixels yet, and has the <em>Forest cover and loss</em> preset.</p>
+
+    <h2>Steps</h2>
+    <p>In spec order. <strong>Fixed</strong> settings are set in <code>spec.yaml</code>; anything not listed is on the run form.</p>
+    <table>
+      <thead><tr><th>#</th><th>Step (id)</th><th>Task</th><th>Fixed settings / notes</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Workflow Details (<code>workflow_details</code>)</td><td><code>set_workflow_details</code></td><td>Form: name, description.</td></tr>
+        <tr><td>2</td><td>Connect to EarthRanger (<code>er_client_name</code>)</td><td><code>set_er_connection</code></td><td>Form: data source.</td></tr>
+        <tr><td>3</td><td>Connect to Google Earth Engine (<code>gee_connection</code>)</td><td><code>set_gee_connection</code></td><td>Form: data source.</td></tr>
+        <tr><td>4</td><td>Time Range (<code>time_range</code>)</td><td><code>set_time_range</code></td><td><code>time_format: '%d %b %Y %H:%M:%S'</code>.</td></tr>
+        <tr><td>5</td><td>Configure grouping strategy (<code>groupers</code>)</td><td><code>set_groupers</code></td><td><code>groupers: []</code>: one map of the whole area.</td></tr>
+        <tr><td>6</td><td>Region of Interest (<code>spatial_features_group</code>)</td><td><code>get_spatial_features_group</code></td><td>Form: group name, a drop-down of the connection's groups.</td></tr>
+        <tr><td>7</td><td>Area boundaries layer (<code>boundary_layer</code>)</td><td><code>create_geojson_layer</code></td><td>Black 2 px outline, no fill, opacity 0.25, pickable; legend "Boundaries".</td></tr>
+        <tr><td>8</td><td>Earth Engine Imagery (<code>ee_raster_series</code>)</td><td><code>create_ee_raster_series</code></td><td><code>image_size: 768</code>, <code>value_range: [null, null]</code> (from the data or the dataset), <code>mask_water: true</code>, <code>opacity: 0.80</code>, <code>cross_fade: 0.30</code>. Form: dataset; tree cover threshold for Forest cover and loss.</td></tr>
+        <tr><td>9</td><td>Terrain Exaggeration (<code>terrain_exaggeration</code>)</td><td><code>create_elevation_decoder</code></td><td>Terrarium decoder: <code>r_scaler: 256</code>, <code>g_scaler: 1</code>, <code>b_scaler: 1/256</code>, <code>offset: -32768</code>. Form (advanced): exaggeration.</td></tr>
+        <tr><td>10</td><td>Basemap (<code>terrain_layer</code>)</td><td><code>create_terrain_layer</code></td><td>Elevation from AWS Terrarium tiles (zoom 0–18 requested, 15 the deepest served); basemap draped to zoom 18; <code>imagery_look: natural</code>, <code>vignette: 0.25</code>, <code>mesh_max_error: 2</code>. Form: basemap, place names.</td></tr>
+        <tr><td>11</td><td>View Angle (<code>landscape_view_state</code>)</td><td><code>view_state_from_gdf_pydeck</code></td><td>Centred on the region, <code>max_zoom: 18</code>. Form (advanced): pitch (form default 45), bearing.</td></tr>
+        <tr><td>12</td><td>Playback Control (<code>create_controls</code>)</td><td><code>create_playback_controls</code></td><td>Play, restart, scrubber, clock, date (<code>time_format: date</code>), speeds 0.5/1/2/4, camera preview, map controls; no hint. Form (advanced): clock position, bar position, show camera.</td></tr>
+        <tr><td>13</td><td>Playback Length &amp; Smoothness (<code>timeline_animation</code>)</td><td><code>create_timeline_animation</code></td><td><code>fps_limit: 60</code>. Form (advanced): duration.</td></tr>
+        <tr><td>14</td><td>Camera (<code>video_camera</code>)</td><td><code>set_video_camera</code></td><td>Form (advanced): Camera panel settings only; default <code>{"type_": "fixed"}</code>.</td></tr>
+        <tr><td>15</td><td>Draw Animation (<code>draw_animation</code>)</td><td><code>draw_animated_map</code></td><td>Tile layers: terrain, then the raster series; geo layer: the boundaries; <code>fit_view: true</code> (framed on the raster's bounds at the viewer's size, keeping pitch and bearing); legend bottom-right; <code>max_zoom: 18</code>.</td></tr>
+        <tr><td>16</td><td>Save animated map as HTML (<code>map_urls</code>)</td><td><code>persist_text</code></td><td><code>animated_map.html</code> in the results folder.</td></tr>
+        <tr><td>17</td><td>Include video? (<code>export_video_toggle</code>)</td><td><code>maybe_skip_file</code></td><td>Returns the map's path, or a skip when the toggle is off. Form: Export video (default off).</td></tr>
+        <tr><td>18</td><td>Video Settings (<code>create_animation</code>)</td><td><code>render_video_from_settings</code></td><td>Films the map in headless Chromium with the same camera: <code>animation.mp4</code>, 30 fps, JPEG frames (quality 92), H.264 <code>crf 18</code>, <code>x264_preset: veryfast</code>; capture GL and workers <code>auto</code>. Form: duration, overlays, resolution (advanced).</td></tr>
+        <tr><td>19</td><td>Create animated map widget (<code>animated_map_widget</code>)</td><td><code>create_map_widget_single_view</code></td><td>Title "Landscape over time"; never skipped.</td></tr>
+        <tr><td>20</td><td>Animated map file (<code>map_files</code>)</td><td><code>create_files_single_view</code></td><td>The map HTML in the Files section.</td></tr>
+        <tr><td>21</td><td>Video file (<code>video_files</code>)</td><td><code>create_files_single_view</code></td><td>The MP4, or no file when the video was skipped; never skipped.</td></tr>
+        <tr><td>22</td><td>Generate Dashboard (<code>animate_dashboard</code>)</td><td><code>gather_dashboard</code></td><td>The map widget, the time range, and the two Files entries.</td></tr>
+      </tbody>
     </table>
 
-    <h2>Recompiling</h2>
-    <p><code>spec.yaml</code> is the source; <code>ecoscope-workflows-animate-landscape-dynamics-workflow/</code> is generated from it by wt-compiler.</p>
-    <pre><code>./dev/recompile.sh --update   # keeps the lock file and bumps VERSION.yaml
-./dev/recompile.sh --install  # a new lock file, and the packages installed</code></pre>
+    <h2 id="datasets">How each dataset's images are made</h2>
+    <p><code>create_ee_raster_series</code> splits the time range into periods (16 days from <em>Since</em>; months, quarters and years on the calendar), combines each period's images into one, clips it to the region, and downloads it as a PNG drawn by Earth Engine in Web Mercator, 768 pixels on its longest side. Earth Engine's own image links expire, so the PNGs are embedded in the map.</p>
+    <table>
+      <thead><tr><th>Dataset</th><th>Earth Engine asset · band</th><th>Period · combined by</th><th>Value shown</th></tr></thead>
+      <tbody>
+        <tr><td>Vegetation (NDVI)</td><td><code>MODIS/061/MYD13A1</code> · <code>NDVI</code> (500 m)</td><td>16 days · mean</td><td>× 0.0001</td></tr>
+        <tr><td>Vegetation (EVI)</td><td><code>MODIS/061/MYD13A1</code> · <code>EVI</code> (500 m)</td><td>16 days · mean</td><td>× 0.0001</td></tr>
+        <tr><td>Burn ratio (NBR)</td><td><code>MODIS/061/MCD43A4</code> · (band 2 − band 7) / (band 2 + band 7)</td><td>16 days · median</td><td>NBR; low = burnt</td></tr>
+        <tr><td>Burn severity (dNBR)</td><td>NBR as above</td><td>16 days · each period's NBR subtracted from the previous one's</td><td>dNBR; |change| &lt; 0.1 transparent; colours −0.25 to 0.66 (USGS classes); the first period has no frame</td></tr>
+        <tr><td>Rainfall</td><td><code>UCSB-CHG/CHIRPS/DAILY</code> · <code>precipitation</code> (5.5 km)</td><td>month · sum</td><td>mm in the month</td></tr>
+        <tr><td>Soil temperature</td><td><code>ECMWF/ERA5_LAND/DAILY_AGGR</code> · <code>soil_temperature_level_1</code> (11 km)</td><td>month · mean</td><td>K − 273.15 = °C</td></tr>
+        <tr><td>Land surface temperature</td><td><code>MODIS/061/MOD11A2</code> · <code>LST_Day_1km</code> (1 km)</td><td>month · mean</td><td>× 0.02 − 273.15 = °C</td></tr>
+        <tr><td>Woody cover</td><td><code>MODIS/061/MOD44B</code> · <code>Percent_Tree_Cover</code> (250 m)</td><td>year · mean</td><td>% tree cover; water (200) and fill (253) left out</td></tr>
+        <tr><td>Forest cover and loss</td><td><code>UMD/hansen/global_forest_change_2025_v1_13</code> · <code>treecover2000</code>, <code>lossyear</code> (30 m)</td><td>year</td><td>Forest (green) / lost since the first year (red); see below</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li><strong>Too many periods.</strong> A map holds at most 120 images. When a dataset's period gives more over the time range, it is lengthened up the ladder 16 days → month → quarter → year until it fits (logged).</li>
+      <li><strong>Periods with no data are left out</strong>: periods with no images, and periods whose combined image has no pixels over the region (Earth Engine lists the newest MODIS composites a week or two before their data is in). All periods are counted in one aggregation, on a grid six times coarser than the frames. The map keeps showing the period before a gap; at the end, the animation stops at the last period with data.</li>
+      <li><strong>Water</strong> (<code>mask_water: true</code>) is left out of the images and the colour range: NDVI and EVI by MODIS's own land/water flag (DetailedQA), the others by the MODIS MOD44W land/water map.</li>
+      <li><strong>One colour range</strong> for every period: the 2nd to 98th percentile of all periods' values over the region at the data's own resolution, unless the dataset has its own (burn severity, forest cover and loss).</li>
+      <li><strong>Busy Earth Engine.</strong> An image download answered with 429 or 5xx, or a dropped connection, is retried after 5 s and again after 20 s.</li>
+    </ul>
 
-    <h2>Testing</h2>
-    <p>Each case in <code>test-cases.yaml</code> runs the workflow with its settings:</p>
-    <pre><code>pixi run --manifest-path pixi.toml -e default bash dev/pytest-cli.sh animate_landscape_dynamics --all</code></pre>
+    <h3>Forest cover and loss</h3>
+    <p>For each year <em>Y</em> from the first year shown (<em>F</em>): a 30 m pixel is <em>forest at F</em> when <code>treecover2000 ≥ tree_cover_threshold</code> and it was not lost before <em>F</em> (<code>lossyear</code> is masked where forest was never lost, so it is unmasked to 0 first). It is <em>lost by Y</em> when it is forest at <em>F</em> and its loss year is between <em>F</em> and <em>Y</em>. Each image pixel is then decided by majority of the 30 m pixels in it (<code>reduceResolution</code>, mean): shown where at least half of it was forest at <em>F</em>, red once at least half of that forest is lost by <em>Y</em>. Read directly at the image's scale, Earth Engine would average the loss years (0 with 15 gives "2003"), and a maximum would turn a whole image pixel red for one cleared 30 m pixel. The threshold defaults to 60 % (as ecoscope's <code>create_forest_layers</code>), set on the form only for this dataset.</p>
+
+    <h2 id="overrides">Form overrides</h2>
+    <ul>
+      <li><strong>Region of Interest</strong>: the group name is a drop-down of the chosen EarthRanger connection's spatial feature groups (<code>EarthRangerEnumResolver</code>, <code>type: spatial_feature_group</code>).</li>
+      <li><strong>Imagery</strong>: the task object is restated whole (the "reveal" shape: <code>allOf</code> / <code>if</code> / <code>then</code>), so <em>Dataset</em> is a plain list of the nine presets (no <em>Custom</em>, and no <em>Forest loss (Hansen, yearly)</em>, which colours loss by year lost and overstates it) and <em>Tree cover threshold (%)</em> appears only with <em>Forest cover and loss</em>. The threshold has no form default, so an empty field leaves the task's 60 % in place.</li>
+      <li><strong>Terrain</strong>: <em>Basemap</em> is a list of four Esri basemaps (Satellite, Terrain, Roadmap, USGS Hillshade).</li>
+      <li><strong>Map Zoom &amp; Extent</strong>: <em>Pitch</em> defaults to 45 on the form (the task's own default is 0).</li>
+      <li><strong>Animation</strong>: <em>Camera</em> accepts only Camera panel settings (pasted or a downloaded file); default a fixed view.</li>
+      <li><strong>Video Export</strong>: <em>Export video</em> is a plain, non-advanced switch, off by default.</li>
+    </ul>
+
+    <h2>Recompile and test</h2>
+    <pre><code># recompile spec.yaml (first time: --install; after that: --update, which bumps VERSION.yaml)
+./dev/recompile.sh --update
+
+# the mock cases, as CI runs them (no connections needed)
+./dev/pytest-cli.sh animate-landscape-dynamics --all --mock-only
+
+# one live case: needs the "Wildlife Dynamics" and "Wildlife Dynamics Google Earth Engine" connections
+./dev/pytest-cli.sh animate-landscape-dynamics --case wildlife-dynamics --skip-setup</code></pre>
+    <p>The CLI exits 0 even when a run fails; <code>dev/pytest-cli.sh</code> checks <code>result.json</code>'s <code>error</code> and reports each case as passed, failed or skipped.</p>
+
+    <h3>Test cases (<code>test-cases.yaml</code>)</h3>
+    <table>
+      <thead><tr><th>Case</th><th>Data</th><th>What it exercises</th></tr></thead>
+      <tbody>
+        <tr><td><code>base</code></td><td>mock</td><td>Every field at its form default: NDVI, satellite basemap, pitch 45, 30 s, fixed camera, no video.</td></tr>
+        <tr><td><code>forest-and-options</code></td><td>mock</td><td>Forest cover and loss with a 50 % threshold, and every other option off its default (Terrain basemap with place names, exaggeration 2, pitch 60, bearing 30, playback bar on top, clock bottom-left, no Camera panel, 15 s).</td></tr>
+        <tr><td><code>video</code></td><td>mock</td><td>Export video on: a 6 s 720p MP4 with changed overlays.</td></tr>
+        <tr><td><code>designer-run</code></td><td>mock</td><td>The values last used in the workflow designer.</td></tr>
+        <tr><td><code>wildlife-dynamics</code></td><td>live</td><td>NDVI over the Wildlife Dynamics <code>ROIs</code> group, 2025.</td></tr>
+        <tr><td><code>wildlife-dynamics-forest</code></td><td>live</td><td>Forest cover and loss over <code>ROIs</code>, 2005–2025, threshold 50 %.</td></tr>
+        <tr><td><code>wildlife-dynamics-video</code></td><td>live</td><td>Monthly rainfall over <code>ROIs</code>, 2025, place names on, an 8 s video.</td></tr>
+      </tbody>
+    </table>
+    <p><strong>Mock cases</strong> run the workflow with its two I/O tasks (<code>get_spatial_features_group</code>, <code>create_ee_raster_series</code>) replaced by synthetic fixtures in <code>dev/mock-io/</code>: a made-up area of two features ("Synthetic Reserve", "Synthetic Forest") and 12 monthly NDVI-like frames over 2025. They are generated by <code>dev/fixtures/build_mock_fixtures.py</code> (seeded, so a re-run writes the same files; re-run it rather than editing them). <code>dev/pytest-cli.sh</code> points the tasks at them through <code>WT_TASK_MOCK_IO__…</code> variables for every <code>mock_io: true</code> case. The fixtures' own values drive the result, so what the case asks for (the group, the dataset, the time range) doesn't change it; the cases check that every form setting is accepted and drives the map, the video and the dashboard.</p>
+    <p><strong>Live cases</strong> (<code>mock_io: false</code>) read the Wildlife Dynamics test EarthRanger (<code>https://wildlifedynamics.pamdas.org</code>) and Earth Engine; run them locally before a release.</p>
+
+    <h3>CI (GitHub Actions)</h3>
+    <p><code>.github/workflows/test.yml</code> runs on every pull request:</p>
+    <ul>
+      <li><strong>validate-spec</strong>: requirements pinned (no <code>*</code>, no <code>file://</code> channels), <code>test-cases.yaml</code> has cases, and <code>VERSION.yaml</code> is higher than on <code>main</code>.</li>
+      <li><strong>recompile-workflows</strong>: recompiles <code>spec.yaml</code> with pixi 0.80 and fails if the committed generated package differs (lock, README, VERSION and graph excepted).</li>
+      <li><strong>test-workflows</strong> (Ubuntu, macOS, Windows): the mock cases (<code>--all --mock-only</code>). No connections or secrets are needed; the live cases are skipped.</li>
+    </ul>
+    <p>The workflows pin pixi 0.80. Newer pixi rewrites <code>pixi.lock</code> in a way pixi 0.80 reports as out of date, which fails every job; check a lock before committing with <code>pixi exec --spec "pixi==0.80.0" -- pixi lock --check --manifest-path pixi.toml</code> (it rewrites the lock to pixi 0.80's form when it doesn't pass).</p>
   </main>
-
   <footer class="site-footer">
     <p>Animate Landscape Dynamics &middot; Wildlife Dynamics</p>
   </footer>

@@ -21,56 +21,162 @@
 
   <main>
     <h1>User Guide</h1>
-    <p class="lede">How to load Animate Landscape Dynamics, connect its data sources and fill in its settings.</p>
+    <p class="lede">How to load Animate Landscape Dynamics, fill in its run form, and read the animated map and the video it produces.</p>
 
     <h2>1. Load the workflow</h2>
-    <p>In the workflow runner, add a new template using this repository's URL, then select <strong>Animate Landscape Dynamics</strong> from the templates list.</p>
+    <ol>
+      <li>In Ecoscope Desktop, select the <strong>Workflow Templates</strong> tab.</li>
+      <li>Click <strong>+ Add Template</strong>.</li>
+      <li>Paste <code>https://github.com/wildlife-dynamics/animate-landscape-dynamics</code> and wait for the template to download and initialise.</li>
+      <li>Select <strong>Animate Landscape Dynamics</strong> from the templates list.</li>
+    </ol>
 
-    <h2>2. Data sources</h2>
-    <ul><li>Access to a <strong>EarthRanger</strong> data source, set up as a connection</li><li>Access to a <strong>Google Earth Engine</strong> data source, set up as a connection</li></ul>
+    <h2>2. What you need</h2>
+    <ul>
+      <li>An <strong>EarthRanger</strong> connection, for the outline of your area.</li>
+      <li>A <strong>Google Earth Engine</strong> connection: a service account with Earth Engine access. All the imagery comes from Earth Engine's public catalog (MODIS, CHIRPS, ERA5-Land, Hansen Global Forest Change).</li>
+      <li>A <strong>spatial feature group</strong> in EarthRanger whose features outline the area to animate (EarthRanger admin: <strong>Mapping → Spatial Feature Group Profiles</strong>). The imagery covers all its features; their boundaries are drawn on the map.</li>
+    </ul>
+    <p class="note">The larger the area, the longer a run takes: a landscape of about 150 × 290 km takes 30 seconds to 2.5 minutes. The images are 768 pixels across whatever the area's size, so a very large area shows less detail.</p>
 
-    <h2>3. Settings</h2>
-    <p>The run form asks for these. Fields with a default can be left as they are.</p>
-    <h3>Time Range</h3>
-    <table>
-      <thead><tr><th>Field</th><th>Description</th><th>Default</th></tr></thead>
-      <tbody><tr><td>Since <em>(required)</em></td><td>The start time</td><td>—</td></tr><tr><td>Until <em>(required)</em></td><td>The end time</td><td>—</td></tr><tr><td>Timezone</td><td></td><td>—</td></tr></tbody>
-    </table>
-    <h3>Google Earth Engine</h3>
-    <table>
-      <thead><tr><th>Field</th><th>Description</th><th>Default</th></tr></thead>
-      <tbody><tr><td>Data source <em>(required)</em></td><td>Select one of your configured data sources.</td><td>—</td></tr></tbody>
-    </table>
+    <h2>3. Fill in the run form</h2>
+    <p>The sections appear in this order. Fields marked <em>advanced</em> are under the section's <strong>Advanced Configurations</strong>; their defaults work for most areas.</p>
+
     <h3>Workflow Details</h3>
     <table>
       <thead><tr><th>Field</th><th>Description</th><th>Default</th></tr></thead>
-      <tbody><tr><td>Workflow Name <em>(required)</em></td><td></td><td>—</td></tr></tbody>
+      <tbody>
+        <tr><td>Workflow Name <em>(required)</em></td><td>Title shown on the dashboard.</td><td>None</td></tr>
+        <tr><td>Workflow Description</td><td>Shown under the title.</td><td><em>(empty)</em></td></tr>
+      </tbody>
     </table>
-    <h3>Data Source</h3>
+
+    <h3>Connect to EarthRanger</h3>
     <table>
       <thead><tr><th>Field</th><th>Description</th><th>Default</th></tr></thead>
-      <tbody><tr><td>Data source <em>(required)</em></td><td>Select one of your configured data sources.</td><td>—</td></tr></tbody>
+      <tbody><tr><td>Data Source <em>(required)</em></td><td>One of your EarthRanger connections. The <em>Spatial Feature Group</em> list comes from this site.</td><td>None</td></tr></tbody>
     </table>
+
+    <h3>Connect to Google Earth Engine</h3>
+    <table>
+      <thead><tr><th>Field</th><th>Description</th><th>Default</th></tr></thead>
+      <tbody><tr><td>Data Source <em>(required)</em></td><td>One of your Google Earth Engine connections.</td><td>None</td></tr></tbody>
+    </table>
+
+    <h3>Time Range</h3>
+    <table>
+      <thead><tr><th>Field</th><th>Description</th><th>Default</th></tr></thead>
+      <tbody>
+        <tr><td>Since <em>(required)</em></td><td>The start of the period to animate.</td><td>None</td></tr>
+        <tr><td>Until <em>(required)</em></td><td>The end of the period. The animation stops at the dataset's newest data, which can be weeks or months before <em>Until</em> (see <a href="troubleshooting.html#ends-early">Troubleshooting</a>).</td><td>None</td></tr>
+        <tr><td>Timezone</td><td>Time zone for the dates above and the dashboard's time range.</td><td>None</td></tr>
+      </tbody>
+    </table>
+
     <h3>Region of Interest</h3>
     <table>
       <thead><tr><th>Field</th><th>Description</th><th>Default</th></tr></thead>
-      <tbody><tr><td>Spatial Features Group Name <em>(required)</em></td><td>The name of the group to fetch</td><td>—</td></tr></tbody>
-    </table>
-    <h3>EE Raster Series</h3>
-    <table>
-      <thead><tr><th>Field</th><th>Description</th><th>Default</th></tr></thead>
-      <tbody><tr><td>Dataset</td><td>What the images show: a preset, or any Earth Engine collection and band (Custom).</td><td><code>Vegetation (NDVI, MODIS 16-day)</code></td></tr><tr><td>Colour range (low, high)</td><td>Values at the palette&#x27;s two ends, the same for every period: set it to compare maps on one scale. Leave an end empty to take it from the dataset (a Custom dataset&#x27;s own colour range if it has one; for forest loss, the first to the last year shown; for burn severity, -0.25 to 0.66, the USGS classes) or else from the data (2nd to 98th percentile across all periods). Set here, it overrides a Custom dataset&#x27;s own range. Not used for a dataset of classes (land cover), which is always drawn in its classes&#x27; colours.</td><td>—</td></tr></tbody>
-    </table>
-    <h3>Create Terrain Layer</h3>
-    <table>
-      <thead><tr><th>Field</th><th>Description</th><th>Default</th></tr></thead>
-      <tbody><tr><td>Place names</td><td>Show place names and boundaries over the basemap, draped on the terrain (Esri World Boundaries and Places).</td><td><code>false</code></td></tr></tbody>
+      <tbody><tr><td>Spatial Feature Group <em>(required)</em></td><td>The EarthRanger spatial feature group that outlines the area, picked from the chosen data source's groups. The imagery is clipped to it and its boundaries are drawn on the map.</td><td>None</td></tr></tbody>
     </table>
 
-    <h2>4. Run it and find the results</h2>
-    <p>The workflow writes its files to the results folder the runner gives it (<code>ECOSCOPE_WORKFLOWS_RESULTS</code>), and shows its dashboard when it finishes.</p>
+    <h3>Imagery</h3>
+    <table>
+      <thead><tr><th>Field</th><th>Description</th><th>Default</th></tr></thead>
+      <tbody>
+        <tr><td>Dataset</td><td>What the imagery shows: NDVI or EVI vegetation (16-day), burn ratio (NBR) or burn severity (dNBR, 16-day), rainfall, soil temperature or land surface temperature (monthly), woody cover or forest cover and loss (yearly). Over a long time range the period is lengthened (16 days → month → quarter → year) so the map holds at most 120 images.</td><td>Vegetation (NDVI, MODIS 16-day)</td></tr>
+        <tr><td>Tree cover threshold (%)<br /><em>only for Forest cover and loss</em></td><td>Tree cover in 2000 at which a pixel counts as forest, 0 to 100. Lower it (e.g. to 30) for open woodland, where little reaches 60 %.</td><td><em>(empty = 60)</em></td></tr>
+      </tbody>
+    </table>
+
+    <h3>Terrain</h3>
+    <table>
+      <thead><tr><th>Field</th><th>Description</th><th>Default</th></tr></thead>
+      <tbody>
+        <tr><td>Basemap</td><td>Map imagery draped over the terrain, under the animated imagery: Satellite, Terrain, Roadmap or USGS Hillshade.</td><td>Satellite</td></tr>
+        <tr><td>Place names</td><td>Place names and boundaries over the basemap, draped on the terrain (Esri World Boundaries and Places).</td><td>Off</td></tr>
+        <tr><td>Exaggeration <em>(advanced)</em></td><td>How strongly hills and valleys are raised. Increase it to make relief easier to see in flat landscapes.</td><td><code>1.0</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3>Map Zoom &amp; Extent</h3>
+    <p>The map always opens framed on the whole area; these set the angle it is seen from. The video uses them too.</p>
+    <table>
+      <thead><tr><th>Field</th><th>Description</th><th>Default</th></tr></thead>
+      <tbody>
+        <tr><td>Pitch <em>(advanced)</em></td><td>Tilt in degrees. 0 looks straight down; higher values tilt the view towards the horizon for a 3D look at the terrain.</td><td><code>45</code></td></tr>
+        <tr><td>Bearing <em>(advanced)</em></td><td>Rotation in degrees clockwise from north. 0 keeps north at the top, 90 puts east at the top; negative values rotate counter-clockwise.</td><td><code>0</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3>Animation</h3>
+    <table>
+      <thead><tr><th>Field</th><th>Description</th><th>Default</th></tr></thead>
+      <tbody>
+        <tr><td>Clock position <em>(advanced)</em></td><td>Where the date of the current image sits on the map.</td><td>top-right</td></tr>
+        <tr><td>Position <em>(advanced)</em></td><td>Where the playback bar sits: bottom or top.</td><td>bottom</td></tr>
+        <tr><td>Show Camera <em>(advanced)</em></td><td>Show the Camera panel button on the map.</td><td>On</td></tr>
+        <tr><td>Duration <em>(advanced)</em></td><td>Seconds the animation takes from the first image to the last.</td><td><code>30</code></td></tr>
+        <tr><td>Camera <em>(advanced)</em></td><td>How the camera moves while the imagery plays; the map and the video both follow it. Run once, design a camera in the map's <strong>Camera panel</strong>, paste its settings here (or the path of the downloaded settings file), then re-run.</td><td>A fixed view of the whole area</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Video Export</h3>
+    <table>
+      <thead><tr><th>Field</th><th>Description</th><th>Default</th></tr></thead>
+      <tbody>
+        <tr><td>Export video</td><td>Also render the animation as an MP4 video. Makes the run take longer.</td><td>Off</td></tr>
+        <tr><td>Auto</td><td>The video runs as long as the animation (<em>Duration</em> above).</td><td>On</td></tr>
+        <tr><td>Duration (seconds)</td><td>The video's length when <em>Auto</em> is off.</td><td><code>30</code></td></tr>
+        <tr><td>Clock, Legend, North Arrow, Scale Bar, Title, Labels</td><td>What the video shows over the map.</td><td>All on</td></tr>
+        <tr><td>Clock Position</td><td>Where the date sits in the video.</td><td>top-right</td></tr>
+        <tr><td>Resolution <em>(advanced)</em></td><td>720p, 1080p or 4K landscape, vertical 9:16 or square 1:1 for social media, or a custom width and height.</td><td>720p</td></tr>
+      </tbody>
+    </table>
+    <p class="note">The video settings apply only when <em>Export video</em> is on.</p>
+
+    <h2>4. Run it</h2>
+    <p>Click <strong>Submit</strong>; the workflow appears in <strong>My Workflows</strong>. Click <strong>Run</strong>. On the Wildlife Dynamics test areas a run took 30 seconds to 2.5 minutes without a video; an 8-second 720p video added about half a minute, and longer or larger videos take longer. A long time range of a 16-day dataset, a large area, or a long video takes longer.</p>
+
+    <h2>5. Read the results</h2>
+    <p>When the run finishes, its dashboard opens with one map, <strong>Landscape over time</strong>, and a Files section.</p>
+
+    <figure>
+      <img src="assets/ndvi-map.png" alt="A tilted 3D map with NDVI imagery from brown to green over two areas, their boundaries in black, a playback bar at the bottom, a date in the corner and an NDVI legend." />
+      <figcaption>NDVI over the Wildlife Dynamics ROIs (Mara-Serengeti and Nyakweri), 2025, with the form's defaults (Wildlife Dynamics test data).</figcaption>
+    </figure>
+
+    <ul>
+      <li><strong>Press play</strong> (or drag the time slider) to step through the images. The date in the corner is the time the animation has reached; the image on the map is the period that date falls in. Each image fades into the next at the end of its period; the speed buttons play it from 0.5× to 4×.</li>
+      <li><strong>The legend</strong> gives the dataset's colour scale, low to high. It is the same for every image, so a colour means the same value throughout the animation. For NDVI and EVI, brown is bare or dry ground and dark green dense, green vegetation. For burn ratio low (red) values are burnt ground; for burn severity, red is severe. Rainfall runs from white (dry) to dark blue (wet).</li>
+      <li><strong>Forest cover and loss</strong> has two colours: green is forest still standing in that year, red is forest lost since the first year of the animation. The red builds up from frame to frame.</li>
+      <li><strong>Move around</strong>: drag to pan, scroll to zoom, hold right-click (or Ctrl) and drag to tilt and rotate. The buttons in the corner zoom, point north and reset the view.</li>
+      <li><strong>Design a camera</strong> in the Camera panel (the camera button), copy its settings, and paste them into <em>Camera</em> for the next run: the map and the video then follow that camera.</li>
+    </ul>
+
+    <figure>
+      <img src="assets/forest-map.png" alt="A tilted 3D map with forest in green and forest lost since 2005 in red, under a Forest change legend." />
+      <figcaption>Forest cover and loss over the Wildlife Dynamics ROIs, 2005–2025, tree cover threshold 50 %, zoomed in on the Nyakweri forest at the end of the animation (Wildlife Dynamics test data). Red is forest lost since 2005; green is forest still standing.</figcaption>
+    </figure>
+
+    <h3>The video</h3>
+    <p>With <em>Export video</em> on, the Files section also holds <code>animation.mp4</code>: the same animation, filmed with the same camera, with the date, legend, north arrow and scale bar drawn over it.</p>
+    <figure>
+      <img src="assets/rainfall-video.png" alt="A video frame of monthly rainfall in blues over the area on a tilted 3D map, with the date, a rainfall legend in mm, a north arrow and a scale bar." />
+      <figcaption>A frame of the exported video: monthly rainfall over the Wildlife Dynamics ROIs, 2025, place names on (Wildlife Dynamics test data).</figcaption>
+    </figure>
+
+    <h3>Files</h3>
+    <table>
+      <thead><tr><th>File</th><th>What it is</th></tr></thead>
+      <tbody>
+        <tr><td><code>animated_map.html</code></td><td>The interactive animated map, as on the dashboard. Opens in any web browser.</td></tr>
+        <tr><td><code>animation.mp4</code></td><td>The animation as an H.264 video (only with <em>Export video</em> on).</td></tr>
+      </tbody>
+    </table>
+
+    <h2>6. Common problems</h2>
+    <p>See <a href="troubleshooting.html">Troubleshooting</a>: an animation that ends before <em>Until</em>, a run with no images, a forest map with little forest, an empty group list, and slow or failed runs over large areas.</p>
   </main>
-
   <footer class="site-footer">
     <p>Animate Landscape Dynamics &middot; Wildlife Dynamics</p>
   </footer>

@@ -21,38 +21,42 @@
 
   <main>
     <h1>Troubleshooting</h1>
-    <p class="lede">Common issues while configuring, running or changing Animate Landscape Dynamics, and how to resolve them.</p>
+    <p class="lede">Problems met while running Animate Landscape Dynamics, and what to do about each.</p>
 
-    <h2>Configuration &amp; connections</h2>
+    <h2 id="ends-early">The animation ends before <em>Until</em></h2>
+    <p><strong>What you see:</strong> the last image is from weeks or months before the end of the time range.</p>
+    <p><strong>Why:</strong> each dataset reaches only as far as its newest data. MODIS composites (NDVI, EVI, land surface temperature) lag by a few weeks, CHIRPS rainfall by about two months, and the Hansen forest data ends in 2025. Earth Engine also lists the newest MODIS composite a week or two before its data is in; such a period is left out rather than drawn as a blank frame, so the animation stops at the last period with data.</p>
+    <p><strong>What to do:</strong> nothing; the map is complete up to the newest data. To fill the animation, end the time range earlier.</p>
 
-    <div class="error-block">
-      <p class="symptom">A data source connection fails or times out</p>
-      <p>Check the server URL and credentials in the connection, and that you can sign in to the same server in a browser with them. The account needs API access to the data the workflow asks for.</p>
-    </div>
+    <h2>The run fails with "has no images over the area in the time range"</h2>
+    <p><strong>Why:</strong> the dataset has no data for that area and period, for example a time range of the last few weeks, or a year the dataset doesn't cover.</p>
+    <p><strong>What to do:</strong> move the time range back from today or widen it. For <em>Forest cover and loss</em> and <em>Woody cover</em>, use whole years the data covers (Hansen forest loss: 2001 to 2025).</p>
 
-    <div class="error-block">
-      <p class="symptom">The run returns no data</p>
-      <p>Names typed into the settings (a subject group, an event type) must match the data source exactly, including capitals. Widen the time range if it's short.</p>
-    </div>
+    <h2>Forest cover and loss shows almost no forest</h2>
+    <p><strong>Why:</strong> in open woodland and savanna, little of the area reaches the default 60 % tree cover.</p>
+    <p><strong>What to do:</strong> lower <em>Tree cover threshold (%)</em> (shown on the form when <em>Forest cover and loss</em> is chosen), e.g. to 30.</p>
 
-    <h2>Developing</h2>
+    <h2>The Spatial Feature Group list is empty</h2>
+    <p><strong>Why:</strong> the list comes from the EarthRanger site chosen under <em>Connect to EarthRanger</em>.</p>
+    <p><strong>What to do:</strong> pick that <em>Data Source</em> first, then the group. If the list is still empty, the site has no spatial feature groups your account can see (EarthRanger admin: <strong>Mapping → Spatial Feature Group Profiles</strong>).</p>
 
-    <div class="error-block">
-      <p class="symptom">CI says the generated files differ from the committed ones</p>
-      <p>Recompile with <code>./dev/recompile.sh --update</code> and commit the changes in <code>ecoscope-workflows-animate-landscape-dynamics-workflow/</code>.</p>
-    </div>
+    <h2>A large area is slow, or fails with an Earth Engine error</h2>
+    <p><strong>What you see:</strong> a run takes minutes, or stops with a Google Earth Engine error such as "Service Unavailable" or "Too many concurrent aggregations".</p>
+    <p><strong>Why:</strong> every image is computed by Earth Engine over the whole area; a landscape of about 150 × 290 km took 30 seconds to 2.5 minutes per dataset in testing. When Earth Engine is busy it refuses some requests; image downloads are already retried twice (after 5 and 20 seconds).</p>
+    <p><strong>What to do:</strong> run it again. If it keeps failing, use a smaller area or a shorter time range.</p>
 
-    <div class="error-block">
-      <p class="symptom">CI says VERSION.yaml must be greater than main's</p>
-      <p>Every change needs a new version. <code>--update</code> bumps it: the minor number when the run form is unchanged, the major number when it changed.</p>
-    </div>
+    <h2>The camera settings are not accepted</h2>
+    <p><strong>Why:</strong> <em>Camera</em> takes only the settings copied from the map's Camera panel (or the path of the file it downloads).</p>
+    <p><strong>What to do:</strong> run the workflow once, open the map's Camera panel, design the camera, copy its settings, and paste them into <em>Camera</em> unchanged.</p>
 
-    <div class="error-block">
-      <p class="symptom">A test case fails in CI but works locally</p>
-      <p>The CI reads each data source's credentials from the repository's GitHub secrets, named in <code>.github/workflows/test.yml</code>. Add the missing ones under Settings → Secrets and variables → Actions.</p>
-    </div>
+    <h2>The video takes long</h2>
+    <p><strong>Why:</strong> the map is filmed frame by frame in a headless browser: 30 frames a second of video, each waiting for its terrain and basemap tiles.</p>
+    <p><strong>What to do:</strong> turn <em>Auto</em> off and set a shorter <em>Duration (seconds)</em>, or keep the 720p <em>Resolution</em>. Leave <em>Export video</em> off when you only need the interactive map.</p>
+
+    <h2>For developers: CI fails within seconds with "lock file not up-to-date"</h2>
+    <p><strong>Why:</strong> CI uses pixi 0.80, and a newer pixi rewrites <code>pixi.lock</code> in a form pixi 0.80 reports as out of date.</p>
+    <p><strong>What to do:</strong> run <code>pixi exec --spec "pixi==0.80.0" -- pixi lock --check --manifest-path pixi.toml</code> (and the same for the generated package's <code>pixi.toml</code>); it rewrites each lock to pixi 0.80's form. Commit the result.</p>
   </main>
-
   <footer class="site-footer">
     <p>Animate Landscape Dynamics &middot; Wildlife Dynamics</p>
   </footer>
