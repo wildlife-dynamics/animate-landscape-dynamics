@@ -1,7 +1,7 @@
-name: Sample animation test
+name: Animate Landscape Dynamics
 author:
 - name: Tevin Temu
   organization: Wildlife Dynamics
   email: tevin@wildlifedynamics.com
-description: ''
+description: Animated 3D map of Google Earth Engine imagery (vegetation, rainfall, fire, temperature, tree cover or forest loss) over an EarthRanger area, with optional MP4 video export.
 citation: []

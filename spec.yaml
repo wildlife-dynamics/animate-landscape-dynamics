@@ -1,248 +1,425 @@
-id: sample_animation_test
+id: animate_landscape_dynamics
 metadata:
-  name: Sample animation test
-  description: Sample animation test
+  name: Animate Landscape Dynamics
+  description: >-
+    Turns Google Earth Engine imagery of an EarthRanger area into an animated 3D map: vegetation,
+    rainfall, burn scars, temperature, tree cover or forest loss change period by period over
+    satellite imagery draped on real terrain, with a camera you design in the map's Camera panel.
+    The same animation can optionally be exported as an MP4 video.
   maintainers:
-  - name: Tevin Temu
-    email: tevin@wildlifedynamics.com
-    role: owner
+    - name: Tevin Temu
+      email: tevin@wildlifedynamics.com
+      role: owner
   outputs:
-  - name: Sample animation test Dashboard
-    type: dashboard
-    description: The workflow's results as a dashboard.
-  - name: Map
-    type: map
-    description: An interactive map.
+    - name: Animate Landscape Dynamics Dashboard
+      type: dashboard
+      description: >-
+        The animated map as the Landscape over time widget, with a Files section for
+        downloading the map and the video.
+    - name: Animated Map
+      type: map
+      description: >-
+        An interactive 3D map (animated_map.html) of the chosen Earth Engine dataset changing
+        period by period over the area, draped on terrain, with playback controls, the area's
+        boundaries, a colour legend and a Camera panel.
+    - name: Animation Video
+      type: file
+      description: >-
+        An H.264 MP4 video (animation.mp4) of the same animation with the same camera,
+        written when Export video is on.
   license: BSD-3-Clause
   repository: https://github.com/wildlife-dynamics/animate-landscape-dynamics
   documentation: https://wildlife-dynamics.github.io/animate-landscape-dynamics/
   readme: README.md
+  keywords: [animation, earth engine, ndvi, rainfall, fire, forest loss, 3d, terrain, video, earthranger]
+
 requirements:
-- name: ecoscope-platform
-  version: ==2.42.0
-  channel: https://repo.prefix.dev/ecoscope-workflows/
-- name: ecoscope-workflows-ext-custom
-  version: ==0.2.2
-  channel: https://repo.prefix.dev/ecoscope-workflows-custom/
-- name: pydeck
-  version: ==0.9.2
-  channel: conda-forge
+  - name: ecoscope-platform
+    version: ">=2.42.0,<3.0.0"
+    channel: https://repo.prefix.dev/ecoscope-workflows/
+
+  - name: ecoscope-workflows-ext-custom
+    version: "0.2.5.*"
+    channel: https://repo.prefix.dev/ecoscope-workflows-custom/
+
+  - name: pydeck
+    version: 0.9.2
+    channel: conda-forge
+
 rjsf-overrides:
-  uiSchema:
-    ui:order:
-    - er_connection
-    - workflow_details
-    - gee_connection
-    - time_range
-    - spatial_features_group
-    - ee_raster_series
-    - terrain_layer
   properties:
-    spatial_features_group.properties.spatial_features_group_name.ecoscope:transform:
-    - transformer: EarthRangerEnumResolver
-      transformer_kws:
-        type: spatial_feature_group
-        depends_on: properties.er_connection.properties.data_source.properties.name
+    # Region of interest: a drop-down of the chosen EarthRanger site's spatial feature groups
+    spatial_features_group.description: Choose the area to animate. The imagery is clipped to it and its boundaries are drawn on the map.
+    spatial_features_group.properties.spatial_features_group_name:
+      title: Spatial Feature Group
+      type: string
+      description: The EarthRanger spatial feature group that outlines the area, picked from the chosen data source's groups.
+      ecoscope:transform:
+      - transformer: EarthRangerEnumResolver
+        transformer_kws:
+          type: spatial_feature_group
+          depends_on: properties.er_client_name.properties.data_source.properties.name
+
+    # Imagery: presets only for now (the task library also offers a Custom Earth Engine collection and band).
+    # The whole task object is restated (rjsf-conditionals.md, "reveal" shape) so that the tree cover threshold
+    # shows only with "Forest cover and loss"; the other datasets don't use it. No form default on it: left
+    # empty, the task's own (60 %) applies.
+    # "Forest loss (Hansen, yearly)" is left out: it colours loss by year and overstates it.
+    Imagery.properties.ee_raster_series:
+      type: object
+      title: Earth Engine Imagery
+      description: Choose what the animated imagery shows.
+      properties:
+        dataset:
+          type: string
+          title: Dataset
+          description: >-
+            What the imagery shows. Each dataset has its own period (16 days, a month or a year); over a long
+            time range the period is lengthened so the map holds at most 120 images.
+          default: Vegetation (NDVI, MODIS 16-day)
+          enum:
+            - Vegetation (NDVI, MODIS 16-day)
+            - Vegetation (EVI, MODIS 16-day)
+            - Burn ratio (NBR, MODIS daily)
+            - Burn severity (dNBR, MODIS daily)
+            - Rainfall (CHIRPS daily)
+            - Soil temperature (ERA5-Land, 0-7 cm)
+            - Land surface temperature (MODIS 8-day)
+            - Woody cover (MODIS tree cover, yearly)
+            - Forest cover and loss (Hansen, yearly)
+      allOf:
+        - if:
+            properties:
+              dataset:
+                const: Forest cover and loss (Hansen, yearly)
+            required: [dataset]
+          then:
+            properties:
+              tree_cover_threshold:
+                type: number
+                title: Tree cover threshold (%)
+                minimum: 0
+                maximum: 100
+                description: >-
+                  Tree cover in 2000 at which a pixel counts as forest. Leave empty for 60 %, as the Hansen
+                  deforestation workflow uses; lower it for open woodland.
+    # Terrain
+    Terrain.properties.terrain_exaggeration.description: Control how strongly hills and valleys are raised on the 3D terrain. Increase it to make relief easier to see in flat landscapes.
+    Terrain.properties.terrain_layer.description: Choose the basemap imagery draped over the 3D terrain, under the animated imagery.
+    Terrain.properties.terrain_layer.properties.texture.title: Basemap
+    Terrain.properties.terrain_layer.properties.texture.description: Map imagery draped over the terrain in the interactive map and the video.
+    Terrain.properties.terrain_layer.properties.texture.default: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+    Terrain.properties.terrain_layer.properties.texture.oneOf:
+      - const: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
+        title: Satellite
+      - const: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}"
+        title: Terrain
+      - const: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}"
+        title: Roadmap
+      - const: "https://server.arcgisonline.com/arcgis/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}"
+        title: USGS Hillshade
+
+    # Viewing angle of the map (the video cameras reuse it)
+    Map Zoom & Extent.properties.landscape_view_state.properties.pitch.description: Tilt of the map in degrees. 0 looks straight down; higher values tilt the view towards the horizon for a 3D look at the terrain. The video cameras use this tilt too.
+    Map Zoom & Extent.properties.landscape_view_state.properties.pitch.default: 45
+    Map Zoom & Extent.properties.landscape_view_state.properties.bearing.description: Rotation of the map in degrees clockwise from north. 0 keeps north at the top, 90 puts east at the top, and negative values rotate counter-clockwise. The video cameras use this rotation too.
+
+    # Animation
+    Animation.properties.create_controls.description: Choose which playback controls appear on the interactive map, such as play/pause, the time slider and speed buttons, and where they sit.
+    Animation.properties.timeline_animation.description: Set how long the animation takes to play from the first period to the last.
+    Animation.properties.video_camera.description: >-
+      How the camera moves while the imagery plays. The interactive map follows this camera, and so does the video
+      when Export video is on. Design one in the map's Camera panel, then paste its settings here and re-run.
+    # The camera comes only from the Camera panel's settings (pasted or the downloaded file) for now;
+    # the default is a fixed view of the whole area.
+    Animation.properties.video_camera.properties.camera_settings.anyOf:
+      - $ref: "#/$defs/CameraFromSettings"
+    Animation.properties.video_camera.properties.camera_settings.default:
+      type_: settings
+      settings: '{"type_": "fixed"}'
+    Animation.properties.video_camera.properties.camera_settings.description: >-
+      Camera designed in the interactive map's Camera panel: paste the copied settings, or give the path of the
+      downloaded settings file, then re-run. The default is a fixed view of the whole area.
+
+    # Video export
+    Video Export.properties.create_animation.description: Choose how long the video runs and its resolution. The camera is set in Camera, which the interactive map follows too.
+    Video Export.properties.export_video_toggle.properties.enabled.title: Export video
+    Video Export.properties.export_video_toggle.properties.enabled.description: Off by default. Turn on to also render the animation as an MP4 video. Exporting a video makes the workflow take longer to run.
+    Video Export.properties.export_video_toggle.properties.enabled.default: false
+    Video Export.properties.export_video_toggle.properties.enabled.ecoscope:advanced: false
+
 task-instance-defaults:
   skipif:
     conditions:
-    - any_is_empty_df
-    - any_dependency_skipped
+      - any_is_empty_df
+      - any_dependency_skipped
+
 workflow:
-- name: Time Range
-  id: time_range
-  task: set_time_range
-  partial:
-    time_format: '%d %b %Y %H:%M:%S'
-- name: Google Earth Engine
-  id: gee_connection
-  task: set_gee_connection
-- name: Workflow Details
-  id: workflow_details
-  task: set_workflow_details
-  partial:
-    description: ''
-- name: Data Source
-  id: er_connection
-  task: set_er_connection
-- name: Set Groupers
-  id: groupers
-  task: set_groupers
-  partial:
-    groupers: null
-- name: Region of Interest
-  id: spatial_features_group
-  task: get_spatial_features_group
-  partial:
-    client: ${{ workflow.er_connection.return }}
-- name: Create Elevation Decoder
-  id: elevation_decoder
-  task: create_elevation_decoder
-  partial:
-    exaggeration: 1.0
-    r_scaler: 256.0
-    g_scaler: 1.0
-    b_scaler: 0.00390625
-    offset: -32768.0
-- name: Maybe Skip File
-  id: skip_file
-  task: maybe_skip_file
-  partial:
-    filename: animated.html
-    enabled: false
-- name: NDVI Range
-  id: ndvi_range
-  task: calculate_ndvi_range
-  partial:
-    client: ${{ workflow.gee_connection.return }}
-    time_range: ${{ workflow.time_range.return }}
-    roi: ${{ workflow.spatial_features_group.return }}
-    image_size: 1000000000
-    baseline_time_range: null
-    ndvi_method: MODIS MYD13A1 16-Day Composite
-    grouping_unit: month
-    mask_water: false
-- name: EE Raster Series
-  id: ee_raster_series
-  task: create_ee_raster_series
-  partial:
-    client: ${{ workflow.gee_connection.return }}
-    roi: ${{ workflow.spatial_features_group.return }}
-    time_range: ${{ workflow.time_range.return }}
-    opacity: 0.65
-    mask_water: true
-    cross_fade: 0.25
-    image_size: 768
-- name: Create Geojson Layer
-  id: geojson_layer
-  task: create_geojson_layer
-  partial:
-    geodataframe: ${{ workflow.spatial_features_group.return }}
-    layer_style:
-      auto_highlight: false
-      opacity: 0.75
-      pickable: true
-      filled: false
-      stroked: true
-      extruded: false
-      wireframe: false
-      get_fill_color: '[0, 0, 0]'
-      get_line_color: '[0, 0, 0]'
-      get_line_width: 2
-      get_elevation: null
-      get_point_radius: 1
-      line_width_units: pixels
-      line_width_scale: 1
-      line_width_min_pixels: 0
-      line_width_max_pixels: null
-      line_miter_limit: 4
-      line_joint_rounded: false
-      elevation_scale: 1
-      point_radius_units: pixels
-      point_radius_scale: 1
-      point_radius_min_pixels: 0
-      point_radius_max_pixels: null
-      billboard: false
-    legend:
-      title: Legend
-      values:
-      - label: Boundaries
-        color: '#000000'
-    data_url: null
-    tooltip_columns: null
-- name: Create Terrain Layer
-  id: terrain_layer
-  task: create_terrain_layer
-  partial:
-    elevation_decoder: ${{ workflow.elevation_decoder.return }}
-    max_zoom: 18
-    imagery_look: original
-    elevation_data: https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png
-    texture: https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}
-    wireframe: false
-    min_zoom: 0
-    imagery_max_zoom: 18
-    vignette: 0.35
-    mesh_max_error: 2.0
-- name: Compute Fitted View State
-  id: fitted_view_state
-  task: compute_fitted_view_state
-  partial:
-    geo_layers: ${{ workflow.geojson_layer.return }}
-    max_zoom: 20
-- name: Draw Animated Map
-  id: animated_map
-  task: draw_animated_map
-  partial:
-    tile_layers:
-    - ${{ workflow.terrain_layer.return }}
-    - ${{ workflow.ee_raster_series.return }}
-    geo_layers: ${{ workflow.geojson_layer.return }}
-    view_state: ${{ workflow.fitted_view_state.return }}
-    timeline:
-      duration: 30
-      fps_limit: 60
-      controls:
-        visible: true
-        show_play: true
-        show_restart: true
-        show_scrubber: true
-        show_clock: true
-        show_time: true
-        time_format: date
-        show_speed: true
-        speeds:
-        - 0.5
-        - 1
-        - 2
-        - 4
-        position: bottom
-        show_camera: true
-        preview_camera: true
-        show_hint: true
-        show_map_controls: true
-      ease: 0.6
-      follow_smoothing: 0.4
-      auto_rotate_speed: 0
-    static: false
-    title: ''
-    legend_style:
-      placement: bottom-right
-      format_title: false
-    max_zoom: 20
-    fit_view: true
-- name: Fit Map To Data
-  id: map_to_data
-  task: fit_map_to_data
-  partial:
-    map_html: ${{ workflow.animated_map.return }}
-    geo_layers: ${{ workflow.geojson_layer.return }}
-- name: Persist Animated NDVI
-  id: text
-  task: persist_text
-  partial:
-    root_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
-    text: ${{ workflow.map_to_data.return }}
-- name: Animated Widget Single View
-  id: map_widget_single_view
-  task: create_map_widget_single_view
-  skipif:
-    conditions:
-    - never
-  partial:
-    data: ${{ workflow.text.return }}
-    title: NDVI Map
-- name: Merge NDVI Map
-  id: widget_views
-  task: merge_widget_views
-  partial:
-    widgets:
-    - ${{ workflow.map_widget_single_view.return }}
-- name: Gather Dashboard
-  id: dashboard
-  task: gather_dashboard
-  partial:
-    widgets: ${{ workflow.widget_views.return }}
-    groupers: ${{ workflow.groupers.return }}
-    details: ${{ workflow.workflow_details.return }}
-    time_range: ${{ workflow.time_range.return }}
+  # set workflow details
+  - name: Workflow Details
+    id: workflow_details
+    task: set_workflow_details
+
+  - name: Connect to EarthRanger
+    id: er_client_name
+    task: set_er_connection
+
+  - name: Connect to Google Earth Engine
+    id: gee_connection
+    task: set_gee_connection
+
+  # define time range
+  - name: Time Range
+    id: time_range
+    task: set_time_range
+    partial:
+      time_format: "%d %b %Y %H:%M:%S"
+
+  # no grouping: one map of the whole area
+  - name: Configure grouping strategy
+    id: groupers
+    task: set_groupers
+    partial:
+      groupers: []
+
+  - name: Region of Interest
+    id: spatial_features_group
+    task: get_spatial_features_group
+    partial:
+      client: ${{ workflow.er_client_name.return }}
+
+  - name: Area boundaries layer
+    id: boundary_layer
+    task: create_geojson_layer
+    partial:
+      geodataframe: ${{ workflow.spatial_features_group.return }}
+      data_url: null
+      tooltip_columns: null
+      layer_style:
+        auto_highlight: false
+        opacity: 0.25
+        pickable: true
+        filled: false
+        stroked: true
+        extruded: false
+        wireframe: false
+        get_fill_color: "[0, 0, 0]"
+        get_line_color: "[0, 0, 0]"
+        get_line_width: 2
+        get_elevation: null
+        get_point_radius: 1
+        line_width_units: pixels
+        line_width_scale: 1
+        line_width_min_pixels: 0
+        line_width_max_pixels: null
+        line_miter_limit: 4
+        line_joint_rounded: false
+        elevation_scale: 1
+        point_radius_units: pixels
+        point_radius_scale: 1
+        point_radius_min_pixels: 0
+        point_radius_max_pixels: null
+        billboard: false
+      legend:
+        title: Legend
+        values:
+          - label: Boundaries
+            color: "#000000"
+
+  - title: Imagery
+    type: task-group
+    description: Choose the Google Earth Engine dataset animated over the area, one image per period.
+    tasks:
+      - name: Earth Engine Imagery
+        id: ee_raster_series
+        task: create_ee_raster_series
+        partial:
+          client: ${{ workflow.gee_connection.return }}
+          roi: ${{ workflow.spatial_features_group.return }}
+          time_range: ${{ workflow.time_range.return }}
+          image_size: 768
+          value_range: [null, null]
+          mask_water: true
+          opacity: 0.80
+          cross_fade: 0.30
+
+
+  - title: Terrain
+    type: task-group
+    description: Control how the 3D terrain and the basemap under the imagery look.
+    tasks:
+      - name: Terrain Exaggeration
+        id: terrain_exaggeration
+        task: create_elevation_decoder
+        partial:
+          r_scaler: 256
+          g_scaler: 1.0
+          b_scaler: 0.00390625 #1/256
+          offset: -32768.0
+
+      - name: Basemap
+        id: terrain_layer
+        task: create_terrain_layer
+        partial:
+          min_zoom: 0
+          max_zoom: 18
+          wireframe: false
+          elevation_data: "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"
+          # texture (the basemap draped over the terrain) is user-selectable; options are set in rjsf-overrides
+          elevation_decoder: ${{ workflow.terrain_exaggeration.return }}
+          imagery_max_zoom: 18
+          imagery_look: natural
+          vignette: 0.25
+          mesh_max_error: 2
+
+  # The map opens framed on the area (draw_animated_map's fit_view); this sets its tilt and rotation.
+  - title: Map Zoom & Extent
+    type: task-group
+    description: Set the angle the map and the video look at the area from. The map is always framed on the whole area.
+    tasks:
+      - name: View Angle
+        id: landscape_view_state
+        task: view_state_from_gdf_pydeck
+        partial:
+          max_zoom: 18
+          gdf: ${{ workflow.spatial_features_group.return }}
+
+  - title: Animation
+    type: task-group
+    description: Control how the imagery plays on the map.
+    tasks:
+      - name: Playback Control
+        id: create_controls
+        task: create_playback_controls
+        partial:
+          visible: true
+          show_play: true
+          show_restart: true
+          show_scrubber: true
+          show_time: true
+          time_format: "date"
+          show_speed: true
+          show_clock: true
+          show_hint: false
+          preview_camera: true
+          show_map_controls: true
+          speeds: [0.5, 1, 2, 4]
+
+      - name: Playback Length & Smoothness
+        id: timeline_animation
+        task: create_timeline_animation
+        partial:
+          controls: ${{ workflow.create_controls.return }}
+          fps_limit: 60
+
+      # One camera for both the map's Camera panel preview and the exported video.
+      - name: Camera
+        id: video_camera
+        task: set_video_camera
+
+  - name: Draw Animation
+    id: draw_animation
+    task: draw_animated_map
+    partial:
+      camera: ${{ workflow.video_camera.return }}
+      fit_view: true
+      geo_layers: ${{ workflow.boundary_layer.return }}
+      tile_layers:
+        - ${{ workflow.terrain_layer.return }}
+        - ${{ workflow.ee_raster_series.return }}
+      static: false
+      max_zoom: 18
+      title: null
+      legend_style:
+        placement: "bottom-right"
+      view_state: ${{ workflow.landscape_view_state.return }}
+      widget_id: null
+      timeline: ${{ workflow.timeline_animation.return }}
+
+  - name: Save animated map as HTML
+    id: map_urls
+    task: persist_text
+    partial:
+      root_path: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
+      text: ${{ workflow.draw_animation.return }}
+      filename: animated_map.html
+
+  - title: Video Export
+    type: task-group
+    description: Export the animation as an MP4 video. Video export is off by default, so only the interactive map is produced. Turn on Export video to also create the video.
+    tasks:
+      # returns the map html path, or a skip sentinel when the toggle is off (which skips create_animation)
+      - name: Include video?
+        id: export_video_toggle
+        task: maybe_skip_file
+        partial:
+          filename: ${{ workflow.map_urls.return }}
+
+      - name: Video Settings
+        id: create_animation
+        task: render_video_from_settings
+        skipif:
+          conditions:
+            - any_dependency_skipped
+        partial:
+          html_path: ${{ workflow.export_video_toggle.return }}
+          camera_settings: ${{ workflow.video_camera.return }}
+          output_dir: ${{ env.ECOSCOPE_WORKFLOWS_RESULTS }}
+          out_path: "animation.mp4"
+          fps: 30
+          verbose: true
+          quality:
+            capture_format: "jpeg"
+            jpeg_quality: 92
+            crf: 18
+            x264_preset: veryfast
+            device_scale_factor: 1
+          capture:
+            gl: "auto"
+            workers: "auto"
+            settle_ms: 30
+            settle_timeout_ms: 8000
+            head_ready_timeout_ms: 30000
+            map_timeout_ms: 60000
+            resume: true
+
+  # Map widget
+  - name: Create animated map widget
+    id: animated_map_widget
+    task: create_map_widget_single_view
+    skipif:
+      conditions:
+        - never
+    partial:
+      title: "Landscape over time"
+      data: ${{ workflow.map_urls.return }}
+
+  # Files section of the dashboard: the animated map, and the video when Export video is on.
+  - name: Animated map file
+    id: map_files
+    task: create_files_single_view
+    partial:
+      files: ${{ workflow.map_urls.return }}
+
+  # Never skipped: with video export off the video step is skipped, and this falls back to no file.
+  - name: Video file
+    id: video_files
+    task: create_files_single_view
+    skipif:
+      conditions:
+        - never
+    partial:
+      files: ${{ workflow.create_animation.return }}
+
+  - name: Generate Dashboard
+    id: animate_dashboard
+    task: gather_dashboard
+    partial:
+      details: ${{ workflow.workflow_details.return }}
+      widgets:
+        - ${{ workflow.animated_map_widget.return }}
+      time_range: ${{ workflow.time_range.return }}
+      groupers: ${{ workflow.groupers.return }}
+      files:
+        - ${{ workflow.map_files.return }}
+        - ${{ workflow.video_files.return }}

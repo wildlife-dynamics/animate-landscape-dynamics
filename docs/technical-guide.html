@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Technical Guide · Sample animation test</title>
+  <title>Technical Guide · Animate Landscape Dynamics</title>
   <link rel="stylesheet" href="assets/style.css" />
 </head>
 <body>
   <header class="site-header">
     <div class="bar">
-      <a class="brand" href="index.html">Sample animation test</a>
+      <a class="brand" href="index.html">Animate Landscape Dynamics</a>
       <nav>
         <a href="index.html">Overview</a>
         <a href="user-guide.html">User Guide</a>
@@ -21,7 +21,7 @@
 
   <main>
     <h1>Technical Guide</h1>
-    <p class="lede">The steps Sample animation test runs, the packages they come from, and how to recompile and test it.</p>
+    <p class="lede">The steps Animate Landscape Dynamics runs, the packages they come from, and how to recompile and test it.</p>
 
     <h2>Steps</h2>
     <p>In the order they run. Each step is a task from one of the packages below.</p>
@@ -37,17 +37,17 @@
     </table>
 
     <h2>Recompiling</h2>
-    <p><code>spec.yaml</code> is the source; <code>ecoscope-workflows-sample-animation-test-workflow/</code> is generated from it by wt-compiler.</p>
+    <p><code>spec.yaml</code> is the source; <code>ecoscope-workflows-animate-landscape-dynamics-workflow/</code> is generated from it by wt-compiler.</p>
     <pre><code>./dev/recompile.sh --update   # keeps the lock file and bumps VERSION.yaml
 ./dev/recompile.sh --install  # a new lock file, and the packages installed</code></pre>
 
     <h2>Testing</h2>
     <p>Each case in <code>test-cases.yaml</code> runs the workflow with its settings:</p>
-    <pre><code>pixi run --manifest-path pixi.toml -e default bash dev/pytest-cli.sh sample_animation_test --all</code></pre>
+    <pre><code>pixi run --manifest-path pixi.toml -e default bash dev/pytest-cli.sh animate_landscape_dynamics --all</code></pre>
   </main>
 
   <footer class="site-footer">
-    <p>Sample animation test &middot; Wildlife Dynamics</p>
+    <p>Animate Landscape Dynamics &middot; Wildlife Dynamics</p>
   </footer>
 </body>
 </html>

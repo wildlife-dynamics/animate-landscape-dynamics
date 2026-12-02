@@ -1,5 +1,5 @@
 designer-run:
-  name: Sample animation test
+  name: Animate Landscape Dynamics
   description: The values used with ▶ Run in the designer.
   params:
     time_range:
@@ -15,7 +15,7 @@ designer-run:
         name: Wildlife Dynamics Google Earth Engine
     workflow_details:
       name: ko
-    er_connection:
+    er_client_name:
       data_source:
         name: Wildlife Dynamics
     spatial_features_group:
@@ -26,3 +26,63 @@ designer-run:
       - null
     terrain_layer:
       labels: true
+
+# Live runs against the Wildlife Dynamics EarthRanger (https://wildlifedynamics.pamdas.org), whose "ROIs"
+# spatial feature group (Mara-Serengeti and Nyakweri) supplies the region. Earth Engine supplies the
+# imagery: these need connections named "Wildlife Dynamics" and "Wildlife Dynamics Google Earth Engine".
+wildlife-dynamics:
+  name: Wildlife Dynamics
+  description: NDVI over the Wildlife Dynamics ROIs (Mara-Serengeti and Nyakweri) for 2025 with the form's defaults; no video.
+  mock_io: false
+  params:
+    workflow_details:
+      name: Animate Landscape Dynamics - Wildlife Dynamics
+    er_client_name:
+      data_source:
+        name: Wildlife Dynamics
+    gee_connection:
+      data_source:
+        name: Wildlife Dynamics Google Earth Engine
+    time_range:
+      since: '2025-01-01T00:00:00'
+      until: '2025-12-31T23:59:59'
+      timezone:
+        label: Africa/Nairobi (UTC+03:00)
+        tzCode: Africa/Nairobi
+        name: (UTC+03:00) Nairobi
+        utc: +03:00
+    spatial_features_group:
+      spatial_features_group_name: ROIs
+    landscape_view_state:  # the form's default (an rjsf override; the task's own is 0)
+      pitch: 45
+
+wildlife-dynamics-video:
+  name: Wildlife Dynamics, rainfall and video
+  description: Monthly rainfall over the Wildlife Dynamics ROIs for 2025, place names on, and a short 720p video export.
+  mock_io: false
+  params:
+    workflow_details:
+      name: Animate Landscape Dynamics - Wildlife Dynamics video
+    er_client_name:
+      data_source:
+        name: Wildlife Dynamics
+    gee_connection:
+      data_source:
+        name: Wildlife Dynamics Google Earth Engine
+    time_range:
+      since: '2025-01-01T00:00:00'
+      until: '2025-12-31T23:59:59'
+    spatial_features_group:
+      spatial_features_group_name: ROIs
+    landscape_view_state:  # the form's default (an rjsf override; the task's own is 0)
+      pitch: 45
+    ee_raster_series:
+      dataset: Rainfall (CHIRPS daily)
+    terrain_layer:
+      labels: true
+    export_video_toggle:
+      enabled: true
+    create_animation:
+      duration:
+        auto: false
+        seconds: 8
