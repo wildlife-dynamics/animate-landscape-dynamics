@@ -1,98 +1,349 @@
-# Animate Landscape Dynamics
+# Animate Landscape Dynamics Workflow
 
-Turns Google Earth Engine imagery of an EarthRanger area into an animated 3D map: vegetation, rainfall,
-burn scars, temperature, tree cover or forest loss change period by period over satellite imagery draped
-on real terrain, with a camera you design in the map's Camera panel. The same animation can optionally be
-exported as an MP4 video.
+## Introduction
 
-## What it does
+This workflow helps you to watch how a landscape changes over time: vegetation greening and drying,
+rain, fire, temperature, tree cover, or forest being cleared. It turns satellite imagery of an
+EarthRanger area into an animated 3D map that plays period by period over satellite imagery draped on
+real terrain, and can also export the animation as an MP4 video.
 
-| Step | What it does |
-|---|---|
-| **Workflow Details** | Names the run on the dashboard. |
-| **Connect to EarthRanger** | The EarthRanger site whose spatial feature groups are listed. |
-| **Connect to Google Earth Engine** | The Earth Engine account the imagery is read with. |
-| **Time Range** | The period to animate. |
-| **Region of Interest** | Loads the chosen spatial feature group: the imagery is clipped to it and its boundaries are drawn. |
-| **Imagery** | One Earth Engine image per period of the chosen dataset (16 days, a month or a year), coloured on one scale for the whole animation. |
-| **Terrain** | 3D terrain with a basemap draped over it, under the imagery. |
-| **Map Zoom & Extent** | The tilt and rotation the map and the video look from. The map always opens framed on the whole area. |
-| **Animation** | Playback controls, how long the animation plays, and the camera. |
-| **Draw Animation** | Builds the interactive map and saves it as `animated_map.html`. |
-| **Video Export** | Off by default. When on, records the map as `animation.mp4` with the same camera. |
-| **Dashboard** | The map as the *Landscape over time* widget, and a Files section with the map and the video. |
+**What this workflow does:**
+- Loads the outline of your area (a spatial feature group) from **EarthRanger**
+- Downloads one image per period of the chosen dataset from **Google Earth Engine**, clipped to the area
+  and coloured on one scale for the whole animation
+- Drapes the images over 3D terrain and a basemap, with the area's boundaries, a legend and playback
+  controls
+- Creates an interactive animated map on a dashboard, and an MP4 video when you ask for one
 
-## Requirements
+![Forest cover and loss over a made-up forest: green is forest still standing, red forest lost since 2005 (synthetic data)](docs/assets/forest-map.png)
 
-- An **EarthRanger** connection, for the area's spatial feature group.
-- A **Google Earth Engine** connection (a service account with Earth Engine access).
+## Prerequisites
 
----
+Before using this workflow, you need:
 
-## 1. Load the Workflow
+1. **Ecoscope Desktop** installed on your computer
+   - If you haven't installed it yet, please follow the installation instructions for Ecoscope Desktop
 
-In the workflow runner, add a new template using this repository's URL. Once added, select
-**Animate Landscape Dynamics** from the available templates list to load it.
+2. **EarthRanger Data Source** and **Google Earth Engine Data Source** configured in Ecoscope
+   - You must have already set up a connection to your EarthRanger server, and one to a Google Earth
+     Engine account (a service account with Earth Engine access)
+   - Your data sources should be configured with proper authentication credentials
+   - You'll need to know the names of your configured data sources (e.g., "Example EarthRanger" and
+     "Example Earth Engine")
 
----
+3. **A spatial feature group** in EarthRanger
+   - The group whose features outline the area to animate (one feature or several; the imagery covers
+     all of them)
+   - Spatial feature groups are listed in EarthRanger's admin site under **Mapping → Spatial Feature
+     Group Profiles**
 
-## 2. Configure the Workflow
+## Installation
 
-Fields marked *advanced* are under each card's **Advanced Configurations**.
+These steps are for Ecoscope Desktop.
 
-### Workflow Details, Connect to EarthRanger, Connect to Google Earth Engine, Time Range
+1. Select "Workflow Templates" tab
+2. Click "+ Add Template"
+3. Copy and paste this URL https://github.com/wildlife-dynamics/animate-landscape-dynamics and wait for the workflow template to be downloaded and initialized
+4. The template will now appear in your available template list
 
-The standard cards: a name for the run, the two connections, and the period (Since, Until, Timezone).
+## Configuration Guide
 
-### Region of Interest
+### Basic Configuration
 
-| Field | Description | Default |
-|---|---|---|
-| Spatial Feature Group *(required)* | The EarthRanger spatial feature group that outlines the area, picked from the chosen data source's groups. | — |
+#### 1. Workflow Details
+Names the run, as shown at the top of the dashboard.
 
-### Imagery
+- **Workflow Name** (required): The dashboard's title
+  - Example: `Animate Landscape Dynamics - form defaults`
+- **Workflow Description** (optional): Shown under the title
+  - Default: empty
 
-| Field | Description | Default |
-|---|---|---|
-| Dataset | What the imagery shows: NDVI or EVI (MODIS, 16-day), burn ratio (NBR) or burn severity (dNBR), rainfall (CHIRPS, monthly), soil or land surface temperature (monthly), woody cover (yearly), or forest cover and loss (Hansen, yearly: forest in green, what of it was lost since the first year in red). Over a long time range the period is lengthened so the map holds at most 120 images. | Vegetation (NDVI, MODIS 16-day) |
-| Mask water | Leave lakes, rivers and ocean out of the images and the colour range. | on |
-| Colour range (low, high) *(advanced)* | Values at the palette's two ends, the same for every period. Leave empty to take them from the dataset or the data (2nd to 98th percentile). | from the data |
-| Opacity *(advanced)* | 0 (invisible) to 1 (solid). Empty = the dataset's own (0.75; forest cover and loss 0.85). | dataset's own |
-| Cross-fade *(advanced)* | Share of each period spent fading into the next. 0 = change at once. | 0.25 |
+#### 2. Connect to EarthRanger
+The EarthRanger site whose spatial feature groups are listed in **Region of Interest**.
 
-### Terrain
+- **Data Source** (required): One of your configured EarthRanger connections
+  - Example: `Example EarthRanger`
 
-| Field | Description | Default |
-|---|---|---|
-| Exaggeration *(advanced)* | How strongly hills and valleys are raised. | 1.0 |
-| Basemap | Satellite, Terrain, Roadmap or USGS Hillshade, draped over the terrain. | Satellite |
-| Place names | Place names and boundaries over the basemap. | off |
+#### 3. Connect to Google Earth Engine
+The Earth Engine account the imagery is read with.
 
-### Map Zoom & Extent
+- **Data Source** (required): One of your configured Google Earth Engine connections
+  - Example: `Example Earth Engine`
 
-| Field | Description | Default |
-|---|---|---|
-| Pitch *(advanced)* | Tilt in degrees: 0 looks straight down. The video uses it too. | 45 |
-| Bearing *(advanced)* | Rotation in degrees clockwise from north. The video uses it too. | 0 |
+#### 4. Time Range
+The period to animate. The animation starts at the first period with images and ends at the last.
 
-### Animation
+- **Since** (required): The start of the period
+  - Example: `2025-01-01T00:00:00`
+- **Until** (required): The end of the period
+  - Example: `2025-12-31T23:59:59`
+- **Timezone** (optional): The time zone of the dates above and of the dashboard
+  - Example: `Africa/Nairobi (UTC+03:00)`
 
-| Field | Description | Default |
-|---|---|---|
-| Clock position, Position, Show Camera *(advanced)* | Where the date and the playback bar sit, and whether the Camera panel is shown. | top-right, bottom, on |
-| Duration *(advanced)* | Seconds the animation takes from the first period to the last. | 30 |
-| Camera *(advanced)* | Settings copied from the map's Camera panel (or the path of its downloaded file). Run once, design a camera in the panel, paste its settings here and re-run. | a fixed view of the whole area |
+#### 5. Region of Interest
+The area to animate. The imagery is clipped to it and its boundaries are drawn on the map.
 
-### Video Export
+- **Spatial Feature Group** (required): The EarthRanger spatial feature group that outlines the area,
+  picked from the chosen data source's groups
+  - Example: `Synthetic Reserve`
 
-| Field | Description | Default |
-|---|---|---|
-| Export video | Also render the animation as an MP4. Makes the run take longer. | off |
-| Duration | *Auto* uses the animation's own length; otherwise set the seconds. | auto |
-| Resolution *(advanced)* | 720p, 1080p, 4K, vertical 9:16, square 1:1 or custom. | 720p |
-| Overlays | Clock, legend, north arrow, scale bar, title and labels drawn on the video. | all on |
+#### 6. Imagery
+What the animated imagery shows.
 
----
+- **Dataset** (optional): What the imagery shows. Each dataset has its own period (16 days, a month or
+  a year); over a long time range the period is lengthened so the map holds at most 120 images.
+  - Default: `Vegetation (NDVI, MODIS 16-day)`
+  - Options: Vegetation (NDVI, MODIS 16-day), Vegetation (EVI, MODIS 16-day), Burn ratio (NBR, MODIS
+    daily), Burn severity (dNBR, MODIS daily), Rainfall (CHIRPS daily), Soil temperature (ERA5-Land,
+    0-7 cm), Land surface temperature (MODIS 8-day), Woody cover (MODIS tree cover, yearly), Forest
+    cover and loss (Hansen, yearly)
+  - For **Forest cover and loss (Hansen, yearly)** only:
+    - **Tree cover threshold (%)** (optional): Tree cover in 2000 at which a pixel counts as forest.
+      Leave it empty for 60 %, as the Hansen deforestation workflow uses; lower it for open woodland.
+      Between 0 and 100.
+
+#### 7. Terrain
+How the 3D terrain and the basemap under the imagery look.
+
+- **Basemap** (optional): Map imagery draped over the terrain in the interactive map and the video
+  - Default: `Satellite`
+  - Options: Satellite, Terrain, Roadmap, USGS Hillshade
+- **Place names** (optional): Show place names and boundaries over the basemap, draped on the terrain
+  (Esri World Boundaries and Places)
+  - Default: `false`
+
+#### 8. Map Zoom & Extent
+The angle the map and the video look at the area from. The map is always framed on the whole area. All
+settings here sit under Advanced Configurations — see below.
+
+#### 9. Animation
+How the imagery plays on the map. All settings here sit under Advanced Configurations — see below.
+
+#### 10. Video Export
+Export the animation as an MP4 video. Video export is off by default, so only the interactive map is
+produced.
+
+- **Export video** (optional): Turn on to also render the animation as an MP4 video. Exporting a video
+  makes the workflow take longer to run.
+  - Default: `false`
+- When **Export video** is on, **Video Settings** apply:
+  - **Auto** (optional): The video runs as long as the animation (**Duration** under Animation)
+    - Default: `true`
+  - **Duration (seconds)** (optional): The video's length when **Auto** is off
+    - Default: `30`
+  - **Clock**, **Legend**, **North Arrow**, **Scale Bar**, **Title**, **Labels** (optional): What the
+    video shows over the map
+    - Default: `true` for each
+  - **Clock Position** (optional): Where the date sits in the video
+    - Default: `top-right`
+    - Options: top-left, top-right, bottom-left, bottom-right
+
+### Advanced Configuration
+
+These optional settings provide additional control over your workflow. In the app they sit under the
+"Advanced Configurations" accordion of their card.
+
+#### Exaggeration (Terrain)
+How strongly hills and valleys are raised on the 3D terrain.
+
+- **Exaggeration**: Increase it to make relief easier to see in flat landscapes
+  - Default: `1.0`
+
+#### View Angle (Map Zoom & Extent)
+The angle of the map. The video uses it too.
+
+- **Pitch**: Tilt of the map in degrees. 0 looks straight down; higher values tilt the view towards the
+  horizon for a 3D look at the terrain.
+  - Default: `45`
+- **Bearing**: Rotation of the map in degrees clockwise from north. 0 keeps north at the top, 90 puts
+  east at the top, and negative values rotate counter-clockwise.
+  - Default: `0`
+
+#### Playback Control (Animation)
+Which playback controls appear on the interactive map, and where.
+
+- **Clock position**: Where the date sits on the map
+  - Default: `top-right`
+  - Options: top-right, top-left, bottom-right, bottom-left
+- **Position**: Where the playback bar sits
+  - Default: `bottom`
+  - Options: bottom, top
+- **Show Camera**: Show the Camera panel button, for designing a camera
+  - Default: `true`
+
+#### Playback Length & Smoothness (Animation)
+- **Duration**: Seconds the animation takes to play from the first period to the last
+  - Default: `30`
+
+#### Camera (Animation)
+How the camera moves while the imagery plays. The interactive map follows this camera, and so does the
+video when **Export video** is on.
+
+- **Camera**: Camera designed in the interactive map's Camera panel: run the workflow once, design a
+  camera in the map's Camera panel, paste the copied settings here (or give the path of the downloaded
+  settings file), then re-run
+  - Default: a fixed view of the whole area
+
+#### Resolution (Video Export)
+- **Resolution**: The video's size: a landscape preset (720p, 1080p, 4K), vertical 9:16 or square 1:1
+  for social media, or a custom width and height
+  - Default: `720p`
+
+## Running the Workflow
+
+Once you've configured all the settings:
+
+1. **Review your configuration**
+   - Double-check your time range, data source, and the spatial feature group and dataset
+
+2. **Save and run**
+   - Click the "Submit" and the workflow will show up in "My Workflows" table button in Ecoscope Desktop
+   - Click on "Run" and the workflow will begin processing
+
+3. **Monitor progress and wait for completion**
+   - You'll see status updates as the workflow runs
+   - Processing time depends on:
+     - The size of your date range (the number of images)
+     - The size of your area: in testing, an area of about 150 x 290 km took 30 seconds to 2.5 minutes per
+       dataset
+     - Whether **Export video** is on (an 8-second 720p video added about half a minute in testing)
+   - The workflow completes with status "Success" or "Failed"
+
+## Understanding Your Results
+
+After the workflow completes successfully, open the run to view its dashboard.
+
+### Data Outputs
+
+The dashboard's Files section holds the run's files:
+
+#### Animated map
+- **File formats**: HTML (`animated_map.html`)
+- **Opens in**: any web browser
+- **Contents**: the same interactive map as the dashboard, to keep or share
+
+#### Animation video
+- **File formats**: MP4, H.264 (`animation.mp4`), only when **Export video** is on
+- **Opens in**: any video player
+- **Contents**: the animation, filmed with the same camera, basemap and legend as the map
+
+### Visual Outputs (Dashboard)
+
+The workflow creates an interactive dashboard with 1 main visualization:
+
+#### Landscape over time
+- **Format**: Interactive map
+- **Features**:
+  - Layers: the dataset's images over the area, one per period, cross-fading into each other; the
+    area's boundaries; the basemap draped on 3D terrain
+  - Legend: the dataset's colour scale (low to high values) and the boundaries
+  - Playback bar: play/pause, restart, a time slider and speed buttons (0.5x to 4x); the date of the
+    current image sits in the corner
+  - Map buttons: zoom, compass and reset view; drag to pan, and hold right-click (or Ctrl) and drag to
+    tilt and rotate
+  - Camera panel: design a camera move (fly around, follow a path) and copy its settings for **Camera**
+
+![The Landscape over time map: NDVI-like imagery over a made-up reserve and forest block, April 2025 (synthetic data)](docs/assets/ndvi-map.png)
+
+### How the Results Are Calculated
+
+#### One image per period
+Each dataset has its own period: 16 days for NDVI, EVI, burn ratio and burn severity; a month for
+rainfall, soil temperature and land surface temperature; a year for woody cover and forest cover and
+loss. Over a long time range the period is lengthened (16 days → month → quarter → year) so the map
+holds at most 120 images. A period's images are combined into one: averaged for NDVI, EVI and the
+temperatures, the median for burn ratio, and summed for rainfall (so a month shows its total in mm). A
+period whose image has no data over the area yet (Earth Engine lists the newest MODIS composites a week
+or two before their data is in) is left out, and the map keeps showing the period before.
+
+#### One colour scale for the whole animation
+All periods share one colour range, so a colour means the same value in every frame. It runs from the
+2nd to the 98th percentile of all the periods' values over the area; burn severity uses the USGS burn
+severity classes (-0.25 to 0.66), and forest cover and loss its two colours. Lakes, rivers and the ocean
+are left out of the images and of the colour range.
+
+#### Burn severity (dNBR)
+Each period's burn ratio (NBR, from MODIS nadir-adjusted reflectance) is compared with the period
+before: where it dropped, the ground burnt in that period. Changes smaller than 0.1 are left transparent,
+so a frame shows only that period's burns. The legend names the USGS classes (regrowth, low, moderate,
+high).
+
+#### Forest cover and loss
+Forest is where the tree cover in 2000 (Hansen Global Forest Change) is at least **Tree cover threshold
+(%)**; it is green. Forest lost from the first year shown up to each frame's year is red, so the loss
+builds up year by year. Forest lost before the first year is left out, so the first frame shows the
+forest standing then. Each image pixel is decided by the 30 m pixels inside it: shown when at least half
+of it was forest, red once at least half of that forest is lost.
+
+## Common Use Cases & Examples
+
+Here are some typical scenarios and how to configure the workflow for each:
+
+### Example 1: The workflow's default setup
+**Goal**: Watch a year of vegetation change over an area, with every setting at its default.
+
+**Configuration**:
+- **Workflow Details**: Workflow Name: `Animate Landscape Dynamics - form defaults`
+- **Connect to EarthRanger**: Data Source: `Example EarthRanger`
+- **Connect to Google Earth Engine**: Data Source: `Example Earth Engine`
+- **Time Range**:
+  - Since: `2025-01-01T00:00:00`
+  - Until: `2025-12-31T23:59:59`
+  - Timezone: `Africa/Nairobi (UTC+03:00)`
+- **Region of Interest**: Spatial Feature Group: `Synthetic Reserve`
+- **Imagery**: Dataset: `Vegetation (NDVI, MODIS 16-day)`
+- **Terrain**: Basemap: `Satellite`; Place names: `false`
+- **Video Export**: Export video: `false`
+
+**Result**:
+- The **Landscape over time** map plays the year's NDVI, one image per 16 days, over the area on
+  satellite imagery tilted at 45°, in 30 seconds. The Files section holds `animated_map.html`.
+
+## Troubleshooting
+
+### Common Issues and Solutions
+
+#### The animation ends before the end of the time range
+**Problem**: The last image is from weeks or months before **Until**.
+
+**Solutions**:
+- This is expected: each dataset reaches only as far as its newest data. MODIS composites lag by a few
+  weeks, CHIRPS rainfall by about two months, and the Hansen forest data ends in 2025. Periods with no
+  data yet are left out rather than drawn blank.
+
+#### The run fails with "has no images over the area in the time range"
+**Problem**: The dataset has no data for the chosen period and area.
+
+**Solutions**:
+- Move the time range back from today, or widen it
+- For **Forest cover and loss** and **Woody cover**, pick a range of whole years that the data covers
+  (forest: 2001 to 2025)
+
+#### Forest cover and loss shows almost no forest
+**Problem**: The area is open woodland or savanna, and little of it reaches 60 % tree cover.
+
+**Solutions**:
+- Lower **Tree cover threshold (%)** (e.g. to 30)
+
+#### The Spatial Feature Group list is empty
+**Problem**: No groups to pick under **Region of Interest**.
+
+**Solutions**:
+- Choose the **Data Source** under **Connect to EarthRanger** first: the list comes from that site
+- Check that the site has a spatial feature group with your area in it
+
+#### A large area or long range is slow, or fails with an Earth Engine error
+**Problem**: The run takes minutes, or stops with a Google Earth Engine error such as "Service
+Unavailable".
+
+**Solutions**:
+- Run it again: Earth Engine sometimes refuses work when it is busy, and the workflow already retries
+  each image twice
+- Use a smaller area or a shorter time range
+
+More detail: [User guide](https://wildlife-dynamics.github.io/animate-landscape-dynamics/user-guide.html) ·
+[Technical guide](https://wildlife-dynamics.github.io/animate-landscape-dynamics/technical-guide.html) ·
+[Troubleshooting](https://wildlife-dynamics.github.io/animate-landscape-dynamics/troubleshooting.html)
 
 ## Developing
 
@@ -100,9 +351,12 @@ The standard cards: a name for the run, the two connections, and the period (Sin
 # recompile spec.yaml (first time: --install; after that: --update, which bumps VERSION.yaml)
 ./dev/recompile.sh --update
 
-# run the test cases in test-cases.yaml (the wildlife-dynamics cases need EarthRanger and Earth Engine
-# connections named "Wildlife Dynamics" and "Wildlife Dynamics Google Earth Engine")
-./dev/pytest-cli.sh animate-landscape-dynamics --case wildlife-dynamics --skip-setup
-```
+# the mock test cases (synthetic data, no connections), as CI runs them
+./dev/pytest-cli.sh animate-landscape-dynamics --all --mock-only
 
-Documentation: [docs/index.html](docs/index.html).
+# a live case: needs the "Wildlife Dynamics" and "Wildlife Dynamics Google Earth Engine" connections
+./dev/pytest-cli.sh animate-landscape-dynamics --case wildlife-dynamics --skip-setup
+
+# rebuild the synthetic mock data in dev/mock-io
+cd ecoscope-workflows-animate-landscape-dynamics-workflow && pixi run python ../dev/fixtures/build_mock_fixtures.py
+```

@@ -130,24 +130,11 @@ jobs:
         with:
           pixi-version: v0.80.0
 
-      # an Earth Engine service account key, for workflows that use Earth Engine (the EE_KEY_JSON secret)
-      - name: Write GEE key to file
-        env:
-          EE_KEY_JSON: ${{ secrets.EE_KEY_JSON }}
-        if: env.EE_KEY_JSON != ''
-        run: |
-          echo "${{ secrets.EE_KEY_JSON }}" > gee-key.json
-
-      - name: Run all workflow test cases
+      # The mock test cases only: their EarthRanger region and Earth Engine imagery are the synthetic
+      # fixtures in dev/mock-io (dev/fixtures/build_mock_fixtures.py), so CI needs no connections or
+      # secrets. The live cases (mock_io: false) are skipped here; run them locally before a release.
+      - name: Run the mock test cases
         shell: bash
-        env:
-          # Each data source the test cases use, from this repo's GitHub secrets (Settings → Secrets
-          # and variables → Actions).
-          ECOSCOPE_WORKFLOWS__CONNECTIONS__EARTHRANGER__WILDLIFE DYNAMICS__SERVER: ${{ secrets.WILDLIFE_DYNAMICS_SERVER }}
-          ECOSCOPE_WORKFLOWS__CONNECTIONS__EARTHRANGER__WILDLIFE DYNAMICS__USERNAME: ${{ secrets.WILDLIFE_DYNAMICS_USERNAME }}
-          ECOSCOPE_WORKFLOWS__CONNECTIONS__EARTHRANGER__WILDLIFE DYNAMICS__PASSWORD: ${{ secrets.WILDLIFE_DYNAMICS_PASSWORD }}
-          ECOSCOPE_WORKFLOWS__CONNECTIONS__EARTHENGINE__WILDLIFE DYNAMICS GOOGLE EARTH ENGINE__SERVICE_ACCOUNT: ${{ secrets.WILDLIFE_DYNAMICS_GOOGLE_EARTH_ENGINE_SERVICE_ACCOUNT }}
-          ECOSCOPE_WORKFLOWS__CONNECTIONS__EARTHENGINE__WILDLIFE DYNAMICS GOOGLE EARTH ENGINE__PRIVATE_KEY: ${{ secrets.WILDLIFE_DYNAMICS_GOOGLE_EARTH_ENGINE_PRIVATE_KEY }}
         run: |
           chmod +x dev/pytest-cli.sh || true
-          pixi run --manifest-path pixi.toml -e default bash dev/pytest-cli.sh ${{ needs.discover.outputs.workflow_id }} --all
+          pixi run --manifest-path pixi.toml -e default bash dev/pytest-cli.sh ${{ needs.discover.outputs.workflow_id }} --all --mock-only

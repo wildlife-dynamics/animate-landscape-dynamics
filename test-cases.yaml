@@ -20,16 +20,158 @@ designer-run:
         name: Wildlife Dynamics
     spatial_features_group:
       spatial_features_group_name: GVL
-    ee_raster_series:
-      value_range:
-      - null
-      - null
     terrain_layer:
       labels: true
+
+# Mock cases (mock_io: true): no EarthRanger or Earth Engine. get_spatial_features_group and
+# create_ee_raster_series return the synthetic fixtures in dev/mock-io (built by
+# dev/fixtures/build_mock_fixtures.py: a made-up area and 12 monthly NDVI-like frames over 2025), so
+# what those tasks are asked for (the group, the dataset, the time range) doesn't change their result;
+# the cases check that every form setting is accepted and drives the map, the dashboard and the video.
+# forest-and-options swaps in a synthetic forest cover and loss series (mock_io_overrides). Mock runs
+# never connect, so the connection names are placeholders. The README's example and the docs'
+# screenshots come from these cases. These are the cases CI runs (dev/pytest-cli.sh --mock-only).
+base:
+  name: Form defaults
+  description: >-
+    Every field at its form default (what a user gets from the untouched form): satellite basemap,
+    pitch 45, playback bar at the bottom, 30 s animation, fixed camera, no video. Draws the map,
+    saves animated_map.html and gathers the dashboard.
+  mock_io: true
+  params:
+    workflow_details:
+      name: Animate Landscape Dynamics - form defaults
+      description: ''
+    er_client_name:
+      data_source:
+        name: Example EarthRanger
+    gee_connection:
+      data_source:
+        name: Example Earth Engine
+    time_range:
+      since: '2025-01-01T00:00:00'
+      until: '2025-12-31T23:59:59'
+      timezone:
+        label: Africa/Nairobi (UTC+03:00)
+        tzCode: Africa/Nairobi
+        name: (UTC+03:00) Nairobi
+        utc: +03:00
+    spatial_features_group:
+      spatial_features_group_name: Synthetic Reserve
+    ee_raster_series:
+      dataset: Vegetation (NDVI, MODIS 16-day)
+    terrain_exaggeration:
+      exaggeration: 1.0
+    terrain_layer:
+      texture: https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}
+      labels: false
+    landscape_view_state:
+      pitch: 45
+      bearing: 0
+    create_controls:
+      time_position: top-right
+      position: bottom
+      show_camera: true
+    timeline_animation:
+      duration: 30.0
+    video_camera:
+      camera_settings:
+        type_: settings
+        settings: '{"type_": "fixed"}'
+    export_video_toggle:
+      enabled: false
+
+forest-and-options:
+  name: Forest cover and loss, every option changed
+  description: >-
+    The Forest cover and loss preset with its tree cover threshold (50 %, only on the form for that
+    preset), and every other option off its default: Terrain basemap with place names, terrain raised
+    2x, pitch 60 and bearing 30, playback bar on top with the clock bottom-left and no Camera panel,
+    a 15 s animation. No video.
+  mock_io: true
+  mock_io_overrides:
+    ecoscope_workflows_ext_custom.tasks.animate.create_ee_raster_series: dev/mock-io/create-ee-raster-series.forest.example-return.json
+  params:
+    workflow_details:
+      name: Animate Landscape Dynamics - forest and options
+      description: Synthetic data; every option off its default
+    er_client_name:
+      data_source:
+        name: Example EarthRanger
+    gee_connection:
+      data_source:
+        name: Example Earth Engine
+    time_range:
+      since: '2005-01-01T00:00:00'
+      until: '2025-12-31T23:59:59'
+      timezone:
+        label: UTC (UTC+00:00)
+        tzCode: UTC
+        name: (UTC+00:00) UTC
+        utc: +00:00
+    spatial_features_group:
+      spatial_features_group_name: Synthetic Forest
+    ee_raster_series:
+      dataset: Forest cover and loss (Hansen, yearly)
+      tree_cover_threshold: 50
+    terrain_exaggeration:
+      exaggeration: 2.0
+    terrain_layer:
+      texture: https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}
+      labels: true
+    landscape_view_state:
+      pitch: 60
+      bearing: 30
+    create_controls:
+      time_position: bottom-left
+      position: top
+      show_camera: false
+    timeline_animation:
+      duration: 15.0
+
+video:
+  name: Video export
+  description: >-
+    Export video on: renders the map to a 6 s 720p MP4 with the default fixed camera and a changed
+    set of overlays (clock bottom-left, no title), and lists it in the dashboard's Files section.
+  mock_io: true
+  params:
+    workflow_details:
+      name: Animate Landscape Dynamics - video
+    er_client_name:
+      data_source:
+        name: Example EarthRanger
+    gee_connection:
+      data_source:
+        name: Example Earth Engine
+    time_range:
+      since: '2025-01-01T00:00:00'
+      until: '2025-12-31T23:59:59'
+    spatial_features_group:
+      spatial_features_group_name: Synthetic Reserve
+    ee_raster_series:
+      dataset: Rainfall (CHIRPS daily)
+    landscape_view_state:
+      pitch: 45
+    export_video_toggle:
+      enabled: true
+    create_animation:
+      duration:
+        auto: false
+        seconds: 6
+      overlays:
+        clock: true
+        clock_position: bottom-left
+        legend: true
+        north_arrow: true
+        scale_bar: true
+        title: false
+        labels: true
 
 # Live runs against the Wildlife Dynamics EarthRanger (https://wildlifedynamics.pamdas.org), whose "ROIs"
 # spatial feature group (Mara-Serengeti and Nyakweri) supplies the region. Earth Engine supplies the
 # imagery: these need connections named "Wildlife Dynamics" and "Wildlife Dynamics Google Earth Engine".
+# CI skips them (--mock-only); run them locally before a release.
 wildlife-dynamics:
   name: Wildlife Dynamics
   description: NDVI over the Wildlife Dynamics ROIs (Mara-Serengeti and Nyakweri) for 2025 with the form's defaults; no video.
@@ -86,3 +228,27 @@ wildlife-dynamics-video:
       duration:
         auto: false
         seconds: 8
+
+wildlife-dynamics-forest:
+  name: Wildlife Dynamics, forest cover and loss
+  description: Forest cover and loss (Hansen) over the Wildlife Dynamics ROIs, 2005-2025, tree cover threshold 50 %; no video.
+  mock_io: false
+  params:
+    workflow_details:
+      name: Animate Landscape Dynamics - Wildlife Dynamics forest
+    er_client_name:
+      data_source:
+        name: Wildlife Dynamics
+    gee_connection:
+      data_source:
+        name: Wildlife Dynamics Google Earth Engine
+    time_range:
+      since: '2005-01-01T00:00:00'
+      until: '2025-12-31T23:59:59'
+    spatial_features_group:
+      spatial_features_group_name: ROIs
+    landscape_view_state:  # the form's default (an rjsf override; the task's own is 0)
+      pitch: 45
+    ee_raster_series:
+      dataset: Forest cover and loss (Hansen, yearly)
+      tree_cover_threshold: 50
