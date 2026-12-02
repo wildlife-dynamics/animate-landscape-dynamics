@@ -28,7 +28,9 @@ designer-run:
 # dev/fixtures/build_mock_fixtures.py: a made-up area and 12 monthly NDVI-like frames over 2025), so
 # what those tasks are asked for (the group, the dataset, the time range) doesn't change their result;
 # the cases check that every form setting is accepted and drives the map, the dashboard and the video.
-# These are the cases CI runs (dev/pytest-cli.sh --mock-only).
+# forest-and-options swaps in a synthetic forest cover and loss series (mock_io_overrides). Mock runs
+# never connect, so the connection names are placeholders. The README's example and the docs'
+# screenshots come from these cases. These are the cases CI runs (dev/pytest-cli.sh --mock-only).
 base:
   name: Form defaults
   description: >-
@@ -42,10 +44,10 @@ base:
       description: ''
     er_client_name:
       data_source:
-        name: Wildlife Dynamics
+        name: Example EarthRanger
     gee_connection:
       data_source:
-        name: Wildlife Dynamics Google Earth Engine
+        name: Example Earth Engine
     time_range:
       since: '2025-01-01T00:00:00'
       until: '2025-12-31T23:59:59'
@@ -87,16 +89,18 @@ forest-and-options:
     2x, pitch 60 and bearing 30, playback bar on top with the clock bottom-left and no Camera panel,
     a 15 s animation. No video.
   mock_io: true
+  mock_io_overrides:
+    ecoscope_workflows_ext_custom.tasks.animate.create_ee_raster_series: dev/mock-io/create-ee-raster-series.forest.example-return.json
   params:
     workflow_details:
       name: Animate Landscape Dynamics - forest and options
       description: Synthetic data; every option off its default
     er_client_name:
       data_source:
-        name: Wildlife Dynamics
+        name: Example EarthRanger
     gee_connection:
       data_source:
-        name: Wildlife Dynamics Google Earth Engine
+        name: Example Earth Engine
     time_range:
       since: '2005-01-01T00:00:00'
       until: '2025-12-31T23:59:59'
@@ -136,10 +140,10 @@ video:
       name: Animate Landscape Dynamics - video
     er_client_name:
       data_source:
-        name: Wildlife Dynamics
+        name: Example EarthRanger
     gee_connection:
       data_source:
-        name: Wildlife Dynamics Google Earth Engine
+        name: Example Earth Engine
     time_range:
       since: '2025-01-01T00:00:00'
       until: '2025-12-31T23:59:59'

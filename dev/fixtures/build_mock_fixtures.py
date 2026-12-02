@@ -12,6 +12,9 @@ Writes, into dev/mock-io/:
   Earth Engine: 12 monthly frames over 2025, an NDVI-like field (a fixed pattern of green patches plus a
   seasonal cycle: dry around August, green around April and November) coloured with the NDVI preset's
   palette and transparent outside the area, with its legend.
+- create-ee-raster-series.forest.example-return.json: a Forest cover and loss series, 2005-2025: forest
+  (the "Synthetic Forest" block and a few patches) in green, clearings widening from its edges in red.
+  The forest-and-options case uses it (mock_io_overrides in test-cases.yaml).
 
 Everything is generated (seeded, so a re-run writes the same files): no EarthRanger or Earth Engine data.
 dev/pytest-cli.sh points the two tasks at these files for every mock_io case. Re-run this script rather than
@@ -147,6 +150,71 @@ def build_raster(region: gpd.GeoDataFrame, rng) -> dict:
             "drape": True, "legend": legend}
 
 
+FOREST, LOST = "#236F21", "#FF0000"  # the Forest cover and loss preset's colours
+
+
+def build_forest(region: gpd.GeoDataFrame, rng) -> dict:
+    """A Forest cover and loss series, as the preset draws it: one frame per year 2005-2025, forest green and
+    the forest lost since 2005 red, building up. Forest: the "Synthetic Forest" block and a few smaller patches;
+    loss: clearings that start at the block's edges and widen year by year."""
+    west, south, east, north = (float(v) for v in region.total_bounds)
+    span_x, span_y = east - west, abs(_mercator_y(south) - _mercator_y(north)) * 360
+    w, h = (FRAME_PX, max(1, round(FRAME_PX * span_y / span_x))) if span_x >= span_y else (
+        max(1, round(FRAME_PX * span_x / span_y)), FRAME_PX)
+    xs = west + (np.arange(w) + 0.5) / w * (east - west)
+    ys_merc = _mercator_y(north) + (np.arange(h) + 0.5) / h * (_mercator_y(south) - _mercator_y(north))
+    ys = np.degrees(np.arctan(np.sinh(np.pi * (1 - 2 * ys_merc))))
+    lon, lat = np.meshgrid(xs, ys)
+
+    # Tree cover: high in the forest block and a few patches, with some texture.
+    block = region.loc[region["name"] == "Synthetic Forest", "geometry"].iloc[0].centroid
+    cover = 1.2 * np.exp(-(((lon - block.x) / 0.07) ** 2 + ((lat - block.y) / 0.05) ** 2))
+    for _ in range(6):
+        px, py = rng.uniform(west, east), rng.uniform(south, north)
+        cover += rng.uniform(0.6, 1.0) * np.exp(-(((lon - px) / 0.02) ** 2 + ((lat - py) / 0.015) ** 2))
+    cover += rng.normal(0, 0.08, size=lon.shape)
+    forest = cover > 0.6
+
+    # Year each forest pixel is lost (or never): clearings growing from a few starting points.
+    year_lost = np.full(lon.shape, 9999)
+    for _ in range(5):
+        sx, sy = block.x + rng.uniform(-0.07, 0.07), block.y + rng.uniform(-0.05, 0.05)
+        start, speed = rng.integers(2005, 2016), rng.uniform(0.0015, 0.0035)  # degrees a year
+        dist = np.hypot((lon - sx) / 1.3, lat - sy) + rng.normal(0, 0.002, size=lon.shape)
+        reached = start + np.floor(dist / speed).astype(int)
+        year_lost = np.minimum(year_lost, np.where(dist < 0.03, reached, 9999))
+
+    inside = Image.new("L", (w, h), 0)
+    draw = ImageDraw.Draw(inside)
+
+    def to_px(x, y):
+        return ((x - west) / (east - west) * w, (_mercator_y(y) - _mercator_y(north)) / (_mercator_y(south) - _mercator_y(north)) * h)
+
+    for geom in region.geometry:
+        for poly in getattr(geom, "geoms", [geom]):
+            draw.polygon([to_px(x, y) for x, y in poly.exterior.coords], fill=255)
+    inside = np.asarray(inside) > 0
+
+    green = np.array([int(FOREST[i : i + 2], 16) for i in (1, 3, 5)], dtype=np.uint8)
+    red = np.array([int(LOST[i : i + 2], 16) for i in (1, 3, 5)], dtype=np.uint8)
+    frames = []
+    for year in range(2005, 2026):
+        lost = forest & (year_lost <= year)
+        rgba = np.zeros((h, w, 4), dtype=np.uint8)
+        rgba[forest & ~lost, :3] = green
+        rgba[lost, :3] = red
+        rgba[..., 3] = np.where(forest & inside, 255, 0)
+        buf = io.BytesIO()
+        Image.fromarray(rgba, "RGBA").save(buf, format="PNG", optimize=True)
+        frames.append({"image": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode(),
+                       "start": datetime(year, 1, 1, tzinfo=timezone.utc).isoformat(),
+                       "end": datetime(year + 1, 1, 1, tzinfo=timezone.utc).isoformat()})
+    legend = {"title": "Forest change (synthetic)",
+              "values": [{"label": "Forest", "color": FOREST.lower()}, {"label": "Forest lost", "color": LOST.lower()}]}
+    return {"frames": frames, "bounds": [west, south, east, north], "opacity": 0.85, "cross_fade": 0.3,
+            "drape": True, "legend": legend}
+
+
 def main():
     rng = np.random.default_rng(SEED)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -154,8 +222,10 @@ def main():
     region.to_parquet(OUT / "get-spatial-features-group.example-return.parquet", index=False)
     raster = build_raster(region, rng)
     (OUT / "create-ee-raster-series.example-return.json").write_text(json.dumps(raster) + "\n")
-    print(f"wrote {OUT}: {len(region)} features, {len(raster['frames'])} frames, bounds "
-          f"{[round(v, 3) for v in raster['bounds']]}")
+    forest = build_forest(region, rng)
+    (OUT / "create-ee-raster-series.forest.example-return.json").write_text(json.dumps(forest) + "\n")
+    print(f"wrote {OUT}: {len(region)} features, {len(raster['frames'])} NDVI-like frames, "
+          f"{len(forest['frames'])} forest frames, bounds {[round(v, 3) for v in raster['bounds']]}")
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ real terrain, and can also export the animation as an MP4 video.
   controls
 - Creates an interactive animated map on a dashboard, and an MP4 video when you ask for one
 
-![Forest cover and loss in the Nyakweri forest, 2005-2025: green is forest still standing, red forest lost since 2005 (Wildlife Dynamics test data)](docs/assets/forest-map.png)
+![Forest cover and loss over a made-up forest: green is forest still standing, red forest lost since 2005 (synthetic data)](docs/assets/forest-map.png)
 
 ## Prerequisites
 
@@ -28,8 +28,8 @@ Before using this workflow, you need:
    - You must have already set up a connection to your EarthRanger server, and one to a Google Earth
      Engine account (a service account with Earth Engine access)
    - Your data sources should be configured with proper authentication credentials
-   - You'll need to know the names of your configured data sources (e.g., "Wildlife Dynamics" and
-     "Wildlife Dynamics Google Earth Engine")
+   - You'll need to know the names of your configured data sources (e.g., "Example EarthRanger" and
+     "Example Earth Engine")
 
 3. **A spatial feature group** in EarthRanger
    - The group whose features outline the area to animate (one feature or several; the imagery covers
@@ -62,13 +62,13 @@ Names the run, as shown at the top of the dashboard.
 The EarthRanger site whose spatial feature groups are listed in **Region of Interest**.
 
 - **Data Source** (required): One of your configured EarthRanger connections
-  - Example: `Wildlife Dynamics`
+  - Example: `Example EarthRanger`
 
 #### 3. Connect to Google Earth Engine
 The Earth Engine account the imagery is read with.
 
 - **Data Source** (required): One of your configured Google Earth Engine connections
-  - Example: `Wildlife Dynamics Google Earth Engine`
+  - Example: `Example Earth Engine`
 
 #### 4. Time Range
 The period to animate. The animation starts at the first period with images and ends at the last.
@@ -85,7 +85,7 @@ The area to animate. The imagery is clipped to it and its boundaries are drawn o
 
 - **Spatial Feature Group** (required): The EarthRanger spatial feature group that outlines the area,
   picked from the chosen data source's groups
-  - Example: `ROIs`
+  - Example: `Synthetic Reserve`
 
 #### 6. Imagery
 What the animated imagery shows.
@@ -204,7 +204,7 @@ Once you've configured all the settings:
    - You'll see status updates as the workflow runs
    - Processing time depends on:
      - The size of your date range (the number of images)
-     - The size of your area: a landscape of about 150 x 290 km takes 30 seconds to 2.5 minutes per
+     - The size of your area: in testing, an area of about 150 x 290 km took 30 seconds to 2.5 minutes per
        dataset
      - Whether **Export video** is on (an 8-second 720p video added about half a minute in testing)
    - The workflow completes with status "Success" or "Failed"
@@ -243,7 +243,7 @@ The workflow creates an interactive dashboard with 1 main visualization:
     tilt and rotate
   - Camera panel: design a camera move (fly around, follow a path) and copy its settings for **Camera**
 
-![The Landscape over time map: NDVI over the Wildlife Dynamics ROIs, 2025 (Wildlife Dynamics test data)](docs/assets/ndvi-map.png)
+![The Landscape over time map: NDVI-like imagery over a made-up reserve and forest block, April 2025 (synthetic data)](docs/assets/ndvi-map.png)
 
 ### How the Results Are Calculated
 
@@ -284,13 +284,13 @@ Here are some typical scenarios and how to configure the workflow for each:
 
 **Configuration**:
 - **Workflow Details**: Workflow Name: `Animate Landscape Dynamics - form defaults`
-- **Connect to EarthRanger**: Data Source: `Wildlife Dynamics`
-- **Connect to Google Earth Engine**: Data Source: `Wildlife Dynamics Google Earth Engine`
+- **Connect to EarthRanger**: Data Source: `Example EarthRanger`
+- **Connect to Google Earth Engine**: Data Source: `Example Earth Engine`
 - **Time Range**:
   - Since: `2025-01-01T00:00:00`
   - Until: `2025-12-31T23:59:59`
   - Timezone: `Africa/Nairobi (UTC+03:00)`
-- **Region of Interest**: Spatial Feature Group: your area's group
+- **Region of Interest**: Spatial Feature Group: `Synthetic Reserve`
 - **Imagery**: Dataset: `Vegetation (NDVI, MODIS 16-day)`
 - **Terrain**: Basemap: `Satellite`; Place names: `false`
 - **Video Export**: Export video: `false`

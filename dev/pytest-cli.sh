@@ -11,6 +11,7 @@ local_mode=false
 run_all=false
 quiet=false
 mock_only=false
+mock_override_vars=()
 test_case=""
 
 # Check for flags
@@ -151,6 +152,9 @@ run_single_test_case() {
     # Mock IO: the two io tasks return the synthetic fixtures in dev/mock-io (built by
     # dev/fixtures/build_mock_fixtures.py) instead of calling EarthRanger and Earth Engine.
     # create_ee_raster_series has no packaged fixture, so a mock run fails without them.
+    # First clear the previous case's: the defaults and any per-case overrides (which can be the same variables).
+    for var in "${mock_override_vars[@]}"; do unset "$var"; done
+    mock_override_vars=()
     unset WT_TASK_MOCK_IO__ECOSCOPE_PLATFORM_TASKS_IO_GET_SPATIAL_FEATURES_GROUP
     unset WT_TASK_MOCK_IO__ECOSCOPE_WORKFLOWS_EXT_CUSTOM_TASKS_ANIMATE_CREATE_EE_RASTER_SERIES
     if [ "$use_mock_io" = "true" ]; then
@@ -168,6 +172,23 @@ run_single_test_case() {
         fi
         export WT_TASK_MOCK_IO__ECOSCOPE_PLATFORM_TASKS_IO_GET_SPATIAL_FEATURES_GROUP="$mock_region"
         export WT_TASK_MOCK_IO__ECOSCOPE_WORKFLOWS_EXT_CUSTOM_TASKS_ANIMATE_CREATE_EE_RASTER_SERIES="$mock_raster"
+
+        # Per-case fixtures: mock_io_overrides: {<task module>.<task name>: <repo-relative file>}, e.g. the
+        # forest series for the forest case. They win over the defaults above; cleared before the next case.
+        while IFS= read -r entry; do
+            [ -z "$entry" ] && continue
+            task_ref="${entry%%=*}"
+            override_file="${repo_root}/${entry#*=}"
+            if [ ! -f "$override_file" ]; then
+                echo "✗ $test_case — mock data missing: $override_file (rebuild it with dev/fixtures/build_mock_fixtures.py)"
+                return 1
+            fi
+            command -v cygpath > /dev/null 2>&1 && override_file=$(cygpath -m "$override_file")
+            var="WT_TASK_MOCK_IO__$(echo "$task_ref" | tr '.' '_' | tr '[:lower:]' '[:upper:]')"
+            export "$var=$override_file"
+            mock_override_vars+=("$var")
+            [ "$quiet" = false ] && echo "Mock IO override: $task_ref -> ${entry#*=}"
+        done < <(yq ".\"${test_case}\".mock_io_overrides // {} | to_entries | .[] | .key + \"=\" + .value" "$test_cases_file" | tr -d '\r')
     fi
 
     # Create temporary results directory (cross-platform compatible)
