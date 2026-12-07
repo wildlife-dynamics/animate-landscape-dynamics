@@ -32,6 +32,10 @@
     <p><strong>Why:</strong> the dataset has no data for that area and period, for example a time range of the last few weeks, or a year the dataset doesn't cover.</p>
     <p><strong>What to do:</strong> move the time range back from today or widen it. For <em>Forest cover and loss</em> and <em>Woody cover</em>, use whole years the data covers (Hansen forest loss: 2001 to 2025).</p>
 
+    <h2>The playback bar has no chart button (📈)</h2>
+    <p><strong>Why:</strong> <em>Show chart</em> was off, or Earth Engine could not work out the values for the chart; the run then draws the map without one and its log says <em>couldn't work out … value per period over the area … no chart</em> (or <em>has no values over the area to chart</em>).</p>
+    <p><strong>What to do:</strong> turn <em>Show chart</em> on. If it was on, re-run: the calculation is one Earth Engine request over the whole area, so a very large area or a busy Earth Engine can fail it; a smaller area or a shorter time range helps.</p>
+
     <h2>Forest cover and loss shows almost no forest</h2>
     <p><strong>Why:</strong> in open woodland and savanna, little of the area reaches the default 60 % tree cover.</p>
     <p><strong>What to do:</strong> lower <em>Tree cover threshold (%)</em> (shown on the form when <em>Forest cover and loss</em> is chosen), e.g. to 30.</p>

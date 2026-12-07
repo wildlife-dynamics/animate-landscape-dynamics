@@ -34,9 +34,10 @@ designer-run:
 base:
   name: Form defaults
   description: >-
-    Every field at its form default (what a user gets from the untouched form): satellite basemap,
-    pitch 45, playback bar at the bottom, 30 s animation, fixed camera, no video. Draws the map,
-    saves animated_map.html and gathers the dashboard.
+    Every field at its form default (what a user gets from the untouched form): NDVI played by period
+    with its chart (closed until the playback bar's chart button opens it), satellite basemap, pitch 45,
+    playback bar at the bottom, 30 s animation, fixed camera, no video. Draws the map, saves
+    animated_map.html and gathers the dashboard.
   mock_io: true
   params:
     workflow_details:
@@ -60,6 +61,8 @@ base:
       spatial_features_group_name: Synthetic Reserve
     ee_raster_series:
       dataset: Vegetation (NDVI, MODIS 16-day)
+      playback: By period
+      show_chart: true
     terrain_exaggeration:
       exaggeration: 1.0
     terrain_layer:
@@ -85,9 +88,9 @@ forest-and-options:
   name: Forest cover and loss, every option changed
   description: >-
     The Forest cover and loss preset with its tree cover threshold (50 %, only on the form for that
-    preset), and every other option off its default: Terrain basemap with place names, terrain raised
-    2x, pitch 60 and bearing 30, playback bar on top with the clock bottom-left and no Camera panel,
-    a 15 s animation. No video.
+    preset), and every other option off its default: continuous playback, the chart drawn as it plays in
+    the top-left corner, Terrain basemap with place names, terrain raised 2x, pitch 60 and bearing 30,
+    playback bar on top with the clock bottom-left and no Camera panel, a 15 s animation. No video.
   mock_io: true
   mock_io_overrides:
     ecoscope_workflows_ext_custom.tasks.animate.create_ee_raster_series: dev/mock-io/create-ee-raster-series.forest.example-return.json
@@ -114,6 +117,10 @@ forest-and-options:
     ee_raster_series:
       dataset: Forest cover and loss (Hansen, yearly)
       tree_cover_threshold: 50
+      playback: Continuous
+      show_chart: true
+      chart_style: Draw as it plays
+      chart_position: top-left
     terrain_exaggeration:
       exaggeration: 2.0
     terrain_layer:
@@ -133,7 +140,8 @@ video:
   name: Video export
   description: >-
     Export video on: renders the map to a 6 s 720p MP4 with the default fixed camera and a changed
-    set of overlays (clock bottom-left, no title), and lists it in the dashboard's Files section.
+    set of overlays (clock bottom-left, no title; the chart shown), and lists it in the dashboard's
+    Files section.
   mock_io: true
   params:
     workflow_details:
@@ -151,6 +159,8 @@ video:
       spatial_features_group_name: Synthetic Reserve
     ee_raster_series:
       dataset: Rainfall (CHIRPS daily)
+      playback: By period
+      show_chart: true
     landscape_view_state:
       pitch: 45
     export_video_toggle:
@@ -167,6 +177,7 @@ video:
         scale_bar: true
         title: false
         labels: true
+        chart: true
 
 # Live runs against the Wildlife Dynamics EarthRanger (https://wildlifedynamics.pamdas.org), whose "ROIs"
 # spatial feature group (Mara-Serengeti and Nyakweri) supplies the region. Earth Engine supplies the
@@ -197,6 +208,10 @@ wildlife-dynamics:
       spatial_features_group_name: ROIs
     landscape_view_state:  # the form's default (an rjsf override; the task's own is 0)
       pitch: 45
+    ee_raster_series:  # the form's defaults (the task's own are Continuous and no chart)
+      dataset: Vegetation (NDVI, MODIS 16-day)
+      playback: By period
+      show_chart: true
 
 wildlife-dynamics-video:
   name: Wildlife Dynamics, rainfall and video
@@ -218,8 +233,10 @@ wildlife-dynamics-video:
       spatial_features_group_name: ROIs
     landscape_view_state:  # the form's default (an rjsf override; the task's own is 0)
       pitch: 45
-    ee_raster_series:
+    ee_raster_series:  # playback and chart: the form's defaults (the task's are Continuous, no chart)
       dataset: Rainfall (CHIRPS daily)
+      playback: By period
+      show_chart: true
     terrain_layer:
       labels: true
     export_video_toggle:
@@ -249,6 +266,8 @@ wildlife-dynamics-forest:
       spatial_features_group_name: ROIs
     landscape_view_state:  # the form's default (an rjsf override; the task's own is 0)
       pitch: 45
-    ee_raster_series:
+    ee_raster_series:  # playback and chart: the form's defaults (the task's are Continuous, no chart)
       dataset: Forest cover and loss (Hansen, yearly)
       tree_cover_threshold: 50
+      playback: By period
+      show_chart: true

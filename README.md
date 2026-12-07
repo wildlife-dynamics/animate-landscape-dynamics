@@ -15,7 +15,7 @@ real terrain, and can also export the animation as an MP4 video.
   controls
 - Creates an interactive animated map on a dashboard, and an MP4 video when you ask for one
 
-![Forest cover and loss over a made-up forest: green is forest still standing, red forest lost since 2005 (synthetic data)](docs/assets/forest-map.png)
+![Forest cover and loss over a made-up forest in 2016: green is forest still standing, red forest lost since 2005, and the chart the share of the area lost so far (synthetic data)](docs/assets/forest-map.png)
 
 ## Prerequisites
 
@@ -101,6 +101,21 @@ What the animated imagery shows.
     - **Tree cover threshold (%)** (optional): Tree cover in 2000 at which a pixel counts as forest.
       Leave it empty for 60 %, as the Hansen deforestation workflow uses; lower it for open woodland.
       Between 0 and 100.
+- **Playback** (optional): By period: the animation steps one image at a time (16 days, a month or a
+  year), each getting the same time on screen, and the clock shows the period (e.g. `Mar 2024`); the
+  time slider moves image by image. Continuous: the clock runs smoothly through the time range, so
+  longer periods stay on screen longer. The video follows the same playback.
+  - Default: `By period`
+  - Options: By period, Continuous
+- **Show chart** (optional): A chart of the dataset's value over the area for each period, synced to
+  the animation. On the map it opens from the chart button (📈) on the playback bar; in the video it is
+  always shown. Adds one Earth Engine calculation to the run.
+  - Default: `true`
+  - With **Show chart** on only:
+    - **Chart style** (optional): Moving marker: the whole series, with a dashed line at the current
+      period. Draw as it plays: the line grows period by period with the imagery. Leave it empty for
+      Moving marker.
+      - Options: Moving marker, Draw as it plays
 
 #### 7. Terrain
 How the 3D terrain and the basemap under the imagery look.
@@ -131,8 +146,8 @@ produced.
     - Default: `true`
   - **Duration (seconds)** (optional): The video's length when **Auto** is off
     - Default: `30`
-  - **Clock**, **Legend**, **North Arrow**, **Scale Bar**, **Title**, **Labels** (optional): What the
-    video shows over the map
+  - **Clock**, **Legend**, **North Arrow**, **Scale Bar**, **Title**, **Labels**, **Chart** (optional):
+    What the video shows over the map (**Chart**: the imagery's chart, when **Show chart** is on)
     - Default: `true` for each
   - **Clock Position** (optional): Where the date sits in the video
     - Default: `top-right`
@@ -142,6 +157,12 @@ produced.
 
 These optional settings provide additional control over your workflow. In the app they sit under the
 "Advanced Configurations" accordion of their card.
+
+#### Chart position (Imagery)
+Shown only with **Show chart** on.
+
+- **Chart position**: Corner of the map for the chart. Leave it empty for bottom right, above the legend
+  - Options: bottom-right, bottom-left, top-right, top-left
 
 #### Exaggeration (Terrain)
 How strongly hills and valleys are raised on the 3D terrain.
@@ -237,13 +258,15 @@ The workflow creates an interactive dashboard with 1 main visualization:
   - Layers: the dataset's images over the area, one per period, cross-fading into each other; the
     area's boundaries; the basemap draped on 3D terrain
   - Legend: the dataset's colour scale (low to high values) and the boundaries
-  - Playback bar: play/pause, restart, a time slider and speed buttons (0.5x to 4x); the date of the
-    current image sits in the corner
+  - Playback bar: play/pause, restart, a time slider and speed buttons (0.5x to 4x); the current
+    image's period (By period, e.g. `Apr 2025`) or date (Continuous) sits in the corner
+  - Chart (with **Show chart** on): the chart button (📈) on the playback bar opens a chart of the
+    dataset's value over the area for each period, with the current period marked; its ✕ closes it
   - Map buttons: zoom, compass and reset view; drag to pan, and hold right-click (or Ctrl) and drag to
     tilt and rotate
   - Camera panel: design a camera move (fly around, follow a path) and copy its settings for **Camera**
 
-![The Landscape over time map: NDVI-like imagery over a made-up reserve and forest block, April 2025 (synthetic data)](docs/assets/ndvi-map.png)
+![The Landscape over time map: NDVI-like imagery over a made-up reserve and forest block, April 2025, with the chart open (synthetic data)](docs/assets/ndvi-map.png)
 
 ### How the Results Are Calculated
 
@@ -261,6 +284,13 @@ All periods share one colour range, so a colour means the same value in every fr
 2nd to the 98th percentile of all the periods' values over the area; burn severity uses the USGS burn
 severity classes (-0.25 to 0.66), and forest cover and loss its two colours. Lakes, rivers and the ocean
 are left out of the images and of the colour range.
+
+#### The chart
+With **Show chart** on, each period's image is reduced to one value for the whole area: the average
+for NDVI, EVI, burn ratio, burn severity and the temperatures; the average of each pixel's period total
+for rainfall (mm); the average tree cover (%) for woody cover; and for forest cover and loss, the share
+of the area (%) lost from the first year shown up to that year. A period with no data over the area is a
+gap in the line. If Earth Engine can't make the values, the map is drawn without a chart.
 
 #### Burn severity (dNBR)
 Each period's burn ratio (NBR, from MODIS nadir-adjusted reflectance) is compared with the period
@@ -291,13 +321,15 @@ Here are some typical scenarios and how to configure the workflow for each:
   - Until: `2025-12-31T23:59:59`
   - Timezone: `Africa/Nairobi (UTC+03:00)`
 - **Region of Interest**: Spatial Feature Group: `Synthetic Reserve`
-- **Imagery**: Dataset: `Vegetation (NDVI, MODIS 16-day)`
+- **Imagery**: Dataset: `Vegetation (NDVI, MODIS 16-day)`; Playback: `By period`; Show chart: `true`
 - **Terrain**: Basemap: `Satellite`; Place names: `false`
 - **Video Export**: Export video: `false`
 
 **Result**:
 - The **Landscape over time** map plays the year's NDVI, one image per 16 days, over the area on
-  satellite imagery tilted at 45°, in 30 seconds. The Files section holds `animated_map.html`.
+  satellite imagery tilted at 45°, in 30 seconds, each image the same time on screen with its period in
+  the corner. The chart button on the playback bar opens the area's NDVI per period. The Files section
+  holds `animated_map.html`.
 
 ## Troubleshooting
 
@@ -318,6 +350,15 @@ Here are some typical scenarios and how to configure the workflow for each:
 - Move the time range back from today, or widen it
 - For **Forest cover and loss** and **Woody cover**, pick a range of whole years that the data covers
   (forest: 2001 to 2025)
+
+#### The playback bar has no chart button
+**Problem**: **Show chart** was off, or Earth Engine could not work out the values for the chart; the
+run then draws the map without one, and its log says "couldn't work out … value per period over the
+area … no chart" (or "has no values over the area to chart").
+
+**Solutions**:
+- Turn **Show chart** on
+- If it was on, re-run; for a very large area or a long time range, try a smaller area or a shorter range
 
 #### Forest cover and loss shows almost no forest
 **Problem**: The area is open woodland or savanna, and little of it reaches 60 % tree cover.
