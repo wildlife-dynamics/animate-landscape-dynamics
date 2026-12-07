@@ -85,6 +85,10 @@
       <tbody>
         <tr><td>Dataset</td><td>What the imagery shows: NDVI or EVI vegetation (16-day), burn ratio (NBR) or burn severity (dNBR, 16-day), rainfall, soil temperature or land surface temperature (monthly), woody cover or forest cover and loss (yearly). Over a long time range the period is lengthened (16 days → month → quarter → year) so the map holds at most 120 images.</td><td>Vegetation (NDVI, MODIS 16-day)</td></tr>
         <tr><td>Tree cover threshold (%)<br /><em>only for Forest cover and loss</em></td><td>Tree cover in 2000 at which a pixel counts as forest, 0 to 100. Lower it (e.g. to 30) for open woodland, where little reaches 60 %.</td><td><em>(empty = 60)</em></td></tr>
+        <tr><td>Playback</td><td><strong>By period</strong>: the animation steps one image at a time, each getting the same time on screen whatever its length, and the clock shows the period (e.g. <em>Mar 2024</em>); the time slider moves image by image. <strong>Continuous</strong>: the clock runs smoothly through the time range and shows the date, so longer periods stay on screen longer. The video follows the same playback.</td><td>By period</td></tr>
+        <tr><td>Show chart</td><td>A chart of the dataset's value over the area for each period, synced to the animation (see <a href="#chart">The chart</a>). Adds one Earth Engine calculation to the run.</td><td>On</td></tr>
+        <tr><td>Chart style<br /><em>only with Show chart on</em></td><td><strong>Moving marker</strong>: the whole line, with a dashed line at the current period. <strong>Draw as it plays</strong>: the line grows period by period with the imagery.</td><td><em>(empty = Moving marker)</em></td></tr>
+        <tr><td>Chart position <em>(advanced)</em><br /><em>only with Show chart on</em></td><td>Corner of the map for the chart.</td><td><em>(empty = bottom-right, above the legend)</em></td></tr>
       </tbody>
     </table>
 
@@ -127,7 +131,7 @@
         <tr><td>Export video</td><td>Also render the animation as an MP4 video. Makes the run take longer.</td><td>Off</td></tr>
         <tr><td>Auto</td><td>The video runs as long as the animation (<em>Duration</em> above).</td><td>On</td></tr>
         <tr><td>Duration (seconds)</td><td>The video's length when <em>Auto</em> is off.</td><td><code>30</code></td></tr>
-        <tr><td>Clock, Legend, North Arrow, Scale Bar, Title, Labels</td><td>What the video shows over the map.</td><td>All on</td></tr>
+        <tr><td>Clock, Legend, North Arrow, Scale Bar, Title, Labels, Chart</td><td>What the video shows over the map. <em>Chart</em> is the imagery's chart, when <em>Show chart</em> is on; in the video it is always open.</td><td>All on</td></tr>
         <tr><td>Clock Position</td><td>Where the date sits in the video.</td><td>top-right</td></tr>
         <tr><td>Resolution <em>(advanced)</em></td><td>720p, 1080p or 4K landscape, vertical 9:16 or square 1:1 for social media, or a custom width and height.</td><td>720p</td></tr>
       </tbody>
@@ -141,12 +145,13 @@
     <p>When the run finishes, its dashboard opens with one map, <strong>Landscape over time</strong>, and a Files section.</p>
 
     <figure>
-      <img src="assets/ndvi-map.png" alt="A tilted 3D map with green NDVI-like imagery over a reserve and a forest block inside it, their boundaries in black, a playback bar at the bottom, a date in the corner and an NDVI legend." />
-      <figcaption>NDVI-like imagery over a made-up reserve (outline) and forest block (inner outline), late April 2025, with the form's defaults (synthetic data).</figcaption>
+      <img src="assets/ndvi-map.png" alt="A tilted 3D map with green NDVI-like imagery over a reserve and a forest block inside it, their boundaries in black, a playback bar at the bottom, 'Apr 2025' in the corner, a chart of NDVI per month above an NDVI legend." />
+      <figcaption>NDVI-like imagery over a made-up reserve (outline) and forest block (inner outline), April 2025, with the form's defaults and the chart opened (synthetic data).</figcaption>
     </figure>
 
     <ul>
-      <li><strong>Press play</strong> (or drag the time slider) to step through the images. The date in the corner is the time the animation has reached; the image on the map is the period that date falls in. Each image fades into the next at the end of its period; the speed buttons play it from 0.5× to 4×.</li>
+      <li><strong>Press play</strong> (or drag the time slider) to step through the images. With <em>Playback</em> By period (the default) every image gets the same time on screen and the corner shows its period (<em>Apr 2025</em>, <em>9–24 Jan 2025</em>, <em>2016</em>); with Continuous it shows the date the animation has reached, and the image on the map is the period that date falls in. Each image fades into the next at the end of its period; the speed buttons play it from 0.5× to 4×.</li>
+      <li id="chart"><strong>The chart</strong> opens with the chart button (📈) on the playback bar and closes with its ✕. It shows one value per period for the whole area, with a dashed line (or the end of the line, for <em>Draw as it plays</em>) at the period on the map and that period's value at the top right. The value is the area's average for vegetation, burn ratio, burn severity and the temperatures; the average total for rainfall (mm); and the share of the area (%) for woody cover, and for forest cover and loss the share lost since the first year shown. Gaps are periods with no data over the area.</li>
       <li><strong>The legend</strong> gives the dataset's colour scale, low to high. It is the same for every image, so a colour means the same value throughout the animation. For NDVI and EVI, brown is bare or dry ground and dark green dense, green vegetation. For burn ratio low (red) values are burnt ground; for burn severity, red is severe. Rainfall runs from white (dry) to dark blue (wet).</li>
       <li><strong>Forest cover and loss</strong> has two colours: green is forest still standing in that year, red is forest lost since the first year of the animation. The red builds up from frame to frame.</li>
       <li><strong>Move around</strong>: drag to pan, scroll to zoom, hold right-click (or Ctrl) and drag to tilt and rotate. The buttons in the corner zoom, point north and reset the view.</li>
@@ -154,14 +159,14 @@
     </ul>
 
     <figure>
-      <img src="assets/forest-map.png" alt="A tilted 3D map with forest in green and forest lost since 2005 in red, under a Forest change legend." />
-      <figcaption>Forest cover and loss over a made-up forest, part-way through 2005–2025 (synthetic data). Red is forest lost since 2005; green is forest still standing.</figcaption>
+      <img src="assets/forest-map.png" alt="A tilted 3D map with forest in green and forest lost since 2005 in red, '2016' in the corner, a chart of the share of the area lost rising to 2.2 % above a Forest change legend." />
+      <figcaption>Forest cover and loss over a made-up forest in 2016, part-way through 2005–2025 (synthetic data). Red is forest lost since 2005; green is forest still standing. The chart gives the share of the area lost so far.</figcaption>
     </figure>
 
     <h3>The video</h3>
-    <p>With <em>Export video</em> on, the Files section also holds <code>animation.mp4</code>: the same animation, filmed with the same camera, with the date, legend, north arrow and scale bar drawn over it.</p>
+    <p>With <em>Export video</em> on, the Files section also holds <code>animation.mp4</code>: the same animation, filmed with the same camera, with the period (or date), legend, chart, north arrow and scale bar drawn over it.</p>
     <figure>
-      <img src="assets/video-frame.png" alt="A video frame of NDVI-like imagery over the area on a tilted 3D map, with the date, an NDVI legend, a north arrow and a scale bar." />
+      <img src="assets/video-frame.png" alt="A video frame of NDVI-like imagery over the area on a tilted 3D map, with 'Apr 2025' in the corner, the NDVI chart above an NDVI legend, a north arrow and a scale bar." />
       <figcaption>A frame of the exported video, with the default overlays (synthetic data).</figcaption>
     </figure>
 

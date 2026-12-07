@@ -131,6 +131,45 @@
           "minimum": 0,
           "title": "Forest: tree cover (%)",
           "type": "number"
+        },
+        "playback": {
+          "default": "Continuous",
+          "description": "Continuous: the clock runs smoothly across the time range. By period: the animation steps one image at a time (16 days, a month or a year), each getting an equal share of the playback, with the clock showing the period (e.g. 'Mar 2024') and the time slider moving period by period. The video follows the same steps. With tracks on the map the clock keeps the tracks' time and adds the period's name (e.g. '2024-04-10 10:03 UTC \u00b7 2024').",
+          "enum": [
+            "Continuous",
+            "By period"
+          ],
+          "title": "Playback",
+          "type": "string"
+        },
+        "show_chart": {
+          "default": false,
+          "description": "A chart of the dataset's value per period over the area, synced to the animation: a pop-up opened from the playback bar's chart button, and shown in the video. The mean for vegetation, burn and temperature, the area's average total for rainfall, the % of the area for tree cover and forest loss. Not for a dataset of classes.",
+          "title": "Show chart",
+          "type": "boolean"
+        },
+        "chart_style": {
+          "default": "Moving marker",
+          "description": "Moving marker: the whole series, with a dashed line at the current period. Draw as it plays: the line grows period by period with the imagery.",
+          "enum": [
+            "Moving marker",
+            "Draw as it plays"
+          ],
+          "title": "Chart style",
+          "type": "string"
+        },
+        "chart_position": {
+          "default": "bottom-right",
+          "description": "Corner of the map for the chart.",
+          "ecoscope:advanced": true,
+          "enum": [
+            "top-left",
+            "top-right",
+            "bottom-left",
+            "bottom-right"
+          ],
+          "title": "Chart position",
+          "type": "string"
         }
       },
       "required": [],
@@ -381,7 +420,8 @@
             "north_arrow": true,
             "scale_bar": true,
             "title": true,
-            "labels": true
+            "labels": true,
+            "chart": true
           },
           "description": "What the video shows over the map: the date and time, legend, north arrow, scale bar, title and marker labels.",
           "ecoscope:advanced": true,
@@ -498,6 +538,15 @@
           ],
           "title": "One image per",
           "type": "string"
+        },
+        "period_start_day": {
+          "default": 1,
+          "description": "For 16-day periods: the day of the year the windows start on, so each holds one composite (MODIS Terra, e.g. MOD13Q1: 1; MODIS Aqua, e.g. MYD13Q1: 9). Not used by other periods.",
+          "ecoscope:advanced": true,
+          "maximum": 16,
+          "minimum": 1,
+          "title": "16-day windows start on day",
+          "type": "integer"
         },
         "reducer": {
           "default": "mean",
@@ -1484,6 +1533,12 @@
           "description": "Labels above the markers (e.g. subject names).",
           "title": "Labels",
           "type": "boolean"
+        },
+        "chart": {
+          "default": true,
+          "description": "The map's charts, if it has any, in their corners: a raster series' chart and any chart from create_timeline_chart (e.g. distance per day of subject tracks), whether or not they are open on the map.",
+          "title": "Chart",
+          "type": "boolean"
         }
       },
       "title": "VideoOverlays",
@@ -1507,7 +1562,11 @@
     "ee_raster_series": {
       "ui:order": [
         "dataset",
-        "tree_cover_threshold"
+        "tree_cover_threshold",
+        "playback",
+        "show_chart",
+        "chart_style",
+        "chart_position"
       ]
     },
     "terrain_layer": {

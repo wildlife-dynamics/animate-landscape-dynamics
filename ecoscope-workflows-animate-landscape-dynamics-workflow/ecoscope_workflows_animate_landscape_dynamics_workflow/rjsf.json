@@ -130,6 +130,22 @@
                 "Woody cover (MODIS tree cover, yearly)",
                 "Forest cover and loss (Hansen, yearly)"
               ]
+            },
+            "playback": {
+              "type": "string",
+              "title": "Playback",
+              "description": "By period: the animation steps one image at a time (16 days, a month or a year), each getting the same time on screen, and the clock shows the period (e.g. 'Mar 2024'); the time slider moves image by image. Continuous: the clock runs smoothly through the time range, so longer periods stay on screen longer. The video follows the same playback.",
+              "default": "By period",
+              "enum": [
+                "By period",
+                "Continuous"
+              ]
+            },
+            "show_chart": {
+              "type": "boolean",
+              "title": "Show chart",
+              "description": "A chart of the dataset's value over the area for each period, synced to the animation. On the map it opens from the chart button (\ud83d\udcc8) on the playback bar; in the video it is always shown. It shows the area's average for vegetation, burn ratio and temperature, the average total for rainfall, and the share of the area for tree cover and forest loss. Adds one Earth Engine calculation to the run.",
+              "default": true
             }
           },
           "allOf": [
@@ -152,6 +168,43 @@
                     "minimum": 0,
                     "maximum": 100,
                     "description": "Tree cover in 2000 at which a pixel counts as forest. Leave empty for 60 %, as the Hansen deforestation workflow uses; lower it for open woodland."
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "show_chart": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "show_chart"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "chart_style": {
+                    "type": "string",
+                    "title": "Chart style",
+                    "description": "Moving marker: the whole series, with a dashed line at the current period. Draw as it plays: the line grows period by period with the imagery. Leave empty for Moving marker.",
+                    "enum": [
+                      "Moving marker",
+                      "Draw as it plays"
+                    ]
+                  },
+                  "chart_position": {
+                    "type": "string",
+                    "title": "Chart position",
+                    "description": "Corner of the map for the chart. Leave empty for bottom right, above the legend.",
+                    "ecoscope:advanced": true,
+                    "enum": [
+                      "bottom-right",
+                      "bottom-left",
+                      "top-right",
+                      "top-left"
+                    ]
                   }
                 }
               }
@@ -453,7 +506,8 @@
                 "north_arrow": true,
                 "scale_bar": true,
                 "title": true,
-                "labels": true
+                "labels": true,
+                "chart": true
               },
               "description": "What the video shows over the map: the date and time, legend, north arrow, scale bar, title and marker labels.",
               "ecoscope:advanced": true,
@@ -573,6 +627,15 @@
           ],
           "title": "One image per",
           "type": "string"
+        },
+        "period_start_day": {
+          "default": 1,
+          "description": "For 16-day periods: the day of the year the windows start on, so each holds one composite (MODIS Terra, e.g. MOD13Q1: 1; MODIS Aqua, e.g. MYD13Q1: 9). Not used by other periods.",
+          "ecoscope:advanced": true,
+          "maximum": 16,
+          "minimum": 1,
+          "title": "16-day windows start on day",
+          "type": "integer"
         },
         "reducer": {
           "default": "mean",
@@ -1559,6 +1622,12 @@
           "description": "Labels above the markers (e.g. subject names).",
           "title": "Labels",
           "type": "boolean"
+        },
+        "chart": {
+          "default": true,
+          "description": "The map's charts, if it has any, in their corners: a raster series' chart and any chart from create_timeline_chart (e.g. distance per day of subject tracks), whether or not they are open on the map.",
+          "title": "Chart",
+          "type": "boolean"
         }
       },
       "title": "VideoOverlays",
@@ -1583,7 +1652,11 @@
       "ee_raster_series": {
         "ui:order": [
           "dataset",
-          "tree_cover_threshold"
+          "tree_cover_threshold",
+          "playback",
+          "show_chart",
+          "chart_style",
+          "chart_position"
         ]
       }
     },

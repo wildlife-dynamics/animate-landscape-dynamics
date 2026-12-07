@@ -11,10 +11,12 @@ Writes, into dev/mock-io/:
 - create-ee-raster-series.example-return.json: the raster series create_ee_raster_series would make from
   Earth Engine: 12 monthly frames over 2025, an NDVI-like field (a fixed pattern of green patches plus a
   seasonal cycle: dry around August, green around April and November) coloured with the NDVI preset's
-  palette and transparent outside the area, with its legend.
+  palette and transparent outside the area, with its legend. Set up as the form's defaults make it: playback
+  By period, and a chart of each month's mean NDVI over the area (Moving marker, bottom right).
 - create-ee-raster-series.forest.example-return.json: a Forest cover and loss series, 2005-2025: forest
   (the "Synthetic Forest" block and a few patches) in green, clearings widening from its edges in red.
-  The forest-and-options case uses it (mock_io_overrides in test-cases.yaml).
+  The forest-and-options case uses it (mock_io_overrides in test-cases.yaml). Set up as that case's options
+  make it: playback Continuous, and a chart of the % of the area lost since 2005 (Draw as it plays, top left).
 
 Everything is generated (seeded, so a re-run writes the same files): no EarthRanger or Earth Engine data.
 dev/pytest-cli.sh points the two tasks at these files for every mock_io case. Re-run this script rather than
@@ -139,7 +141,8 @@ def build_raster(region: gpd.GeoDataFrame, rng) -> dict:
         start = datetime(2025, month, 1, tzinfo=timezone.utc)
         end = datetime(2026, 1, 1, tzinfo=timezone.utc) if month == 12 else datetime(2025, month + 1, 1, tzinfo=timezone.utc)
         frames.append({"image": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode(),
-                       "start": start.isoformat(), "end": end.isoformat()})
+                       "start": start.isoformat(), "end": end.isoformat(),
+                       "value": round(float(ndvi[alpha > 0].mean()), 4)})  # the chart: the area's mean
 
     marks = [LO + (HI - LO) * i / 4 for i in range(5)]
     legend_rgb = _palette(np.array([(m - LO) / (HI - LO) for m in marks]))
@@ -147,7 +150,8 @@ def build_raster(region: gpd.GeoDataFrame, rng) -> dict:
               "values": [{"label": f"{m:.2f}", "color": "#" + "".join(f"{int(round(c)):02x}" for c in rgb)}
                          for m, rgb in zip(marks, legend_rgb)]}
     return {"frames": frames, "bounds": [west, south, east, north], "opacity": 0.8, "cross_fade": 0.3,
-            "drape": True, "legend": legend}
+            "drape": True, "legend": legend, "playback": "By period",
+            "chart": {"title": "", "style": "Moving marker", "position": "bottom-right"}}
 
 
 FOREST, LOST = "#236F21", "#FF0000"  # the Forest cover and loss preset's colours
@@ -208,11 +212,14 @@ def build_forest(region: gpd.GeoDataFrame, rng) -> dict:
         Image.fromarray(rgba, "RGBA").save(buf, format="PNG", optimize=True)
         frames.append({"image": "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode(),
                        "start": datetime(year, 1, 1, tzinfo=timezone.utc).isoformat(),
-                       "end": datetime(year + 1, 1, 1, tzinfo=timezone.utc).isoformat()})
+                       "end": datetime(year + 1, 1, 1, tzinfo=timezone.utc).isoformat(),
+                       # the chart: the share of the area lost since the first year shown, in %
+                       "value": round(100 * float((lost & inside).sum()) / float(inside.sum()), 3)})
     legend = {"title": "Forest change (synthetic)",
               "values": [{"label": "Forest", "color": FOREST.lower()}, {"label": "Forest lost", "color": LOST.lower()}]}
     return {"frames": frames, "bounds": [west, south, east, north], "opacity": 0.85, "cross_fade": 0.3,
-            "drape": True, "legend": legend}
+            "drape": True, "legend": legend, "playback": "Continuous",
+            "chart": {"title": "Forest lost (% of area)", "style": "Draw as it plays", "position": "top-left"}}
 
 
 def main():

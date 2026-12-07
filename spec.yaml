@@ -39,7 +39,7 @@ requirements:
     channel: https://repo.prefix.dev/ecoscope-workflows/
 
   - name: ecoscope-workflows-ext-custom
-    version: "0.2.7.*"
+    version: "0.3.0.*"
     channel: https://repo.prefix.dev/ecoscope-workflows-custom/
 
   - name: pydeck
@@ -63,7 +63,9 @@ rjsf-overrides:
     # Imagery: presets only for now (the task library also offers a Custom Earth Engine collection and band).
     # The whole task object is restated (rjsf-conditionals.md, "reveal" shape) so that the tree cover threshold
     # shows only with "Forest cover and loss"; the other datasets don't use it. No form default on it: left
-    # empty, the task's own (60 %) applies.
+    # empty, the task's own (60 %) applies. Playback and Show chart are restated with this form's defaults
+    # (By period, chart on; the task's are Continuous and off). Chart style and position show only with the
+    # chart on, without form defaults (the task's apply: Moving marker, bottom-right).
     # "Forest loss (Hansen, yearly)" is left out: it colours loss by year and overstates it.
     Imagery.properties.ee_raster_series:
       type: object
@@ -87,6 +89,27 @@ rjsf-overrides:
             - Land surface temperature (MODIS 8-day)
             - Woody cover (MODIS tree cover, yearly)
             - Forest cover and loss (Hansen, yearly)
+        playback:
+          type: string
+          title: Playback
+          description: >-
+            By period: the animation steps one image at a time (16 days, a month or a year), each getting the
+            same time on screen, and the clock shows the period (e.g. 'Mar 2024'); the time slider moves image
+            by image. Continuous: the clock runs smoothly through the time range, so longer periods stay on
+            screen longer. The video follows the same playback.
+          default: By period
+          enum:
+            - By period
+            - Continuous
+        show_chart:
+          type: boolean
+          title: Show chart
+          description: >-
+            A chart of the dataset's value over the area for each period, synced to the animation. On the map
+            it opens from the chart button (📈) on the playback bar; in the video it is always shown. It shows
+            the area's average for vegetation, burn ratio and temperature, the average total for rainfall, and
+            the share of the area for tree cover and forest loss. Adds one Earth Engine calculation to the run.
+          default: true
       allOf:
         - if:
             properties:
@@ -103,6 +126,32 @@ rjsf-overrides:
                 description: >-
                   Tree cover in 2000 at which a pixel counts as forest. Leave empty for 60 %, as the Hansen
                   deforestation workflow uses; lower it for open woodland.
+        - if:
+            properties:
+              show_chart:
+                const: true
+            required: [show_chart]
+          then:
+            properties:
+              chart_style:
+                type: string
+                title: Chart style
+                description: >-
+                  Moving marker: the whole series, with a dashed line at the current period. Draw as it plays:
+                  the line grows period by period with the imagery. Leave empty for Moving marker.
+                enum:
+                  - Moving marker
+                  - Draw as it plays
+              chart_position:
+                type: string
+                title: Chart position
+                description: Corner of the map for the chart. Leave empty for bottom right, above the legend.
+                ecoscope:advanced: true
+                enum:
+                  - bottom-right
+                  - bottom-left
+                  - top-right
+                  - top-left
     # Terrain
     Terrain.properties.terrain_exaggeration.description: Control how strongly hills and valleys are raised on the 3D terrain. Increase it to make relief easier to see in flat landscapes.
     Terrain.properties.terrain_layer.description: Choose the basemap imagery draped over the 3D terrain, under the animated imagery.

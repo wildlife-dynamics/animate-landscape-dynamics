@@ -24,8 +24,8 @@
     <p class="lede">Turns Google Earth Engine imagery of an EarthRanger area into an animated 3D map: vegetation, rainfall, burn scars, temperature, tree cover or forest loss change period by period over satellite imagery draped on real terrain. The same animation can be exported as an MP4 video.</p>
 
     <figure>
-      <img src="assets/forest-map.png" alt="A tilted 3D map of hills and valleys under satellite imagery, with forest in green and forest lost since 2005 in red, a playback bar at the bottom and a Forest change legend." />
-      <figcaption>Forest cover and loss over a made-up forest: green is forest still standing, red forest lost since 2005 (synthetic data).</figcaption>
+      <img src="assets/forest-map.png" alt="A tilted 3D map of hills and valleys under satellite imagery, with forest in green and forest lost since 2005 in red, '2016' in the corner, a playback bar at the bottom and a chart of the share of the area lost above a Forest change legend." />
+      <figcaption>Forest cover and loss over a made-up forest in 2016: green is forest still standing, red forest lost since 2005, and the chart the share of the area lost so far (synthetic data).</figcaption>
     </figure>
 
     <h2>Guides</h2>
@@ -50,7 +50,8 @@
       <li><strong>Downloads</strong> one image per period of the chosen dataset from Google Earth Engine (every 16 days, month or year, depending on the dataset), clipped to the area, with water left out.</li>
       <li><strong>Colours</strong> every image on one scale, so a colour means the same value in every frame.</li>
       <li><strong>Drapes</strong> the images over 3D terrain and a basemap, with the area's boundaries and a legend.</li>
-      <li><strong>Animates</strong> them on an interactive map with playback controls and a Camera panel, and saves it as <code>animated_map.html</code>.</li>
+      <li><strong>Animates</strong> them on an interactive map with playback controls and a Camera panel, one image at a time with its period on the clock, and saves it as <code>animated_map.html</code>.</li>
+      <li><strong>Charts</strong> the dataset's value over the area for each period, in a pop-up synced to the animation.</li>
       <li><strong>Films</strong> the same animation as <code>animation.mp4</code> when <em>Export video</em> is on.</li>
     </ol>
 
